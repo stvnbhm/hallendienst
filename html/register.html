@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>Register Kletterdom</title>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <link rel="shortcut icon" type="image/x-icon" href="img/favicon.ico">
+        <link rel="stylesheet" type="text/css" href="../css/bootstrap.min.css">
+        <link rel="stylesheet" type="text/css" href="../css/register.css">
+
+        <script src="../js/jquery-4.0.0.min.js"></script> 
+        <script src="../js/bootstrap.bundle.min.js"></script> 
+        <script>
+            function save() {
+                var error = false;
+                var errtxt = "";
+                $("#error").html("");
+                /* Prüfe Eingabe */
+                const felder = ["#vorname", "#nachname", "#gebdat", "#email"];
+                felder.forEach(function (item, index, arr) {
+                    if ($(item).val() == "") {
+                        $(item).addClass("error");
+                        error = true;
+                        errtxt += item + ", ";
+                    } else {
+                        $(item).removeClass("error");
+                    }
+                });
+                if ($("#tab-1").hasClass("active")) { // mitglied -> mtgl prüfen
+                    if ($("#mtgl").val() == "") {
+                        $("#mtgl").addClass("error");
+                        errtxt += "#mtgl, ";
+                        error = true;
+                    } else {
+                        $("#mtgl").removeClass("error");
+                    }
+                } else {
+                    $("#mtgl").val("");
+                    const felder = ["#strasse", "#plz", "#ort", "#tel"];
+                    felder.forEach(function (item, index, arr) {
+                        if ($(item).val() == "") {
+                            $(item).addClass("error");
+                            errtxt += item + ", ";
+                            error = true;
+                        } else {
+                            $(item).removeClass("error");
+                        }
+                    })
+                }
+                if ($("#dsgvo")[0].checked == false) {
+                    $("#dsgvo").addClass("error");
+                    error = true;
+                    errtxt += "#dsgvo, ";
+                } else {
+                    $("#dsgvo").removeClass("error");
+                }
+                if (error == false) {
+                    // wenn alles ok speichern
+                    $.ajax({
+                        url: "php/controller.php",
+                        type: 'POST',
+                        dataType: 'json',
+                        data: {
+                            act: 'REG',
+                            vorname: $("#vorname").val(),
+                            nachname: $("#nachname").val(),
+                            gebdat: $("#gebdat").val(),
+                            email: $("#email").val(),
+                            mtgl: $("#mtgl").val(),
+                            strasse: $("#strasse").val(),
+                            plz: $("#plz").val(),
+                            ort: $("#ort").val(),
+                            tel: $("#tel").val(),
+                            dsgvo: $("#dsgvo")[0].checked
+
+                        },
+                        complete: function (data) {
+                            var ret = JSON.parse(data.responseText);
+                            if (ret["ok"] != true) {
+                                alert("Fehler beim CHECKIN" + data);
+                            } else {
+                                $("#cqrcode").attr('src', 'data:image/png;base64,' + ret["qr"]);
+                                $("#cname").html($("#vorname").val() + " " + $("#nachname").val());
+                                $("#cmtgl").html($("#mtgl").val());
+                                $("#submit").prop("disabled", true);
+                                $("#ausweis").show();
+                            }
+                        },
+                        fail: function (data) {
+                            alert("Fehler beim CHECKIN");
+                        }
+                    });
+                } else {
+                    $("#error").html("Fehler bei: " + errtxt.replaceAll('#', '').toUpperCase());
+                }
+            }
+
+            $(function () {
+                $("#ausweis").hide();
+            });
+        </script>
+
+    </head>
+    <body>
+
+        <div class="container">
+            <div class="row">
+                <div class="col">
+                    <h1 style="text-align: center;">Hallen-Registrierung ÖTK Langenlois</h1>
+                    <p style="text-align: center;">Paragraph</p>
+                </div>
+            </div>
+        </div>
+        <div class="container">
+            <div class="row">
+                <div class="col"><label class="form-label">Vorname</label><input id="vorname" type="text" /></div>
+                <div class="col"><label class="form-label">Name</label><input id="nachname" type="text" /></div>
+            </div>
+            <div class="row">
+                <div class="col"><label class="form-label">Geburtsdatum</label><input id="gebdat" type="date" /></div>
+                <div class="col"><label class="form-label">E-Mail</label><input id="email" type="email" /></div>
+            </div>
+        </div>
+        <div class="container">
+            <div id="art">
+                <ul class="nav nav-tabs" role="tablist">
+                    <li class="nav-item" role="presentation"><a class="nav-link active" role="tab" data-bs-toggle="tab" href="#tab-1">Mitglied</a></li>
+                    <li class="nav-item" role="presentation"><a class="nav-link" role="tab" data-bs-toggle="tab" href="#tab-2">Gast / Schnuppern</a></li>
+                </ul>
+                <div class="tab-content">
+                    <div id="tab-1" class="tab-pane active" role="tabpanel">
+                        <div class="container"><label class="form-label">Mitgliedsnummer</label><input id="mtgl" type="text" /></div>
+                    </div>
+                    <div id="tab-2" class="tab-pane" role="tabpanel">
+                        <div class="row">
+                            <div class="col"><label class="form-label">Strasse</label><input id="strasse" type="text" /></div>
+                            <div class="col"><label class="form-label">Ort</label><input id="ort" type="text" /></div>
+                        </div>
+                        <div class="row">
+                            <div class="col"><label class="form-label">PLZ</label><input id="plz" type="text" /></div>
+                            <div class="col"><label class="form-label">Tel</label><input id="tel" type="text" /></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="container">
+            <div id="accordion-1" class="accordion" role="tablist">
+                <div class="accordion-item">
+                    <h2 class="accordion-header" role="tab"><button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#accordion-1 .item-1" aria-expanded="true" aria-controls="accordion-1 .item-1">Haftungsausschluß &amp; Sicherheit</button></h2>
+                    <div class="accordion-collapse collapse show item-1" role="tabpanel" data-bs-parent="#accordion-1">
+                        <div class="accordion-body">
+                            <p class="mb-0">Nullam id dolor id nibh ultricies vehicula ut id elit. Cras justo odio, dapibus ac facilisis in, egestas eget quam. Donec id elit non mi porta gravida at eget metus.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="accordion-item">
+                    <h2 class="accordion-header" role="tab"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#accordion-1 .item-2" aria-expanded="false" aria-controls="accordion-1 .item-2">Hallenordnung ÖTK-Langenlois</button></h2>
+                    <div class="accordion-collapse collapse item-2" role="tabpanel" data-bs-parent="#accordion-1">
+                        <div class="accordion-body">
+                            <p class="mb-0">Nullam id dolor id nibh ultricies vehicula ut id elit. Cras justo odio, dapibus ac facilisis in, egestas eget quam. Donec id elit non mi porta gravida at eget metus.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="container">
+            <div class="form-check"><input id="dsgvo" class="form-check-input" type="checkbox" /><label class="form-check-label" for="formCheck-1"><b>Datenschutz:</b> Wir speichern die daten gemäß der DSGVO. Sie werden ausschließlich für den Hallenbetrieb verwendet und auf Wunsch sofort gelöscht. Details findest du in unserer Datenschutzerklärung</label></div>
+        </div>
+        <div id="error" class="container">
+
+        </div>
+        <div class="container text-center">
+            <button id="submit" class="btn btn-primary btn-lg" type="button" onclick="save()">Registrierung absenden</button>
+        </div>
+
+
+
+        <div id="ausweis" class="container">
+            <div class="card">
+                <div class="card-body" style="text-align: center;">
+                    <h4 class="card-title">ÖTK Langenlois</h4>
+                    <h6 class="text-muted mb-2 card-subtitle"><span style="color: rgb(33, 37, 41);">Hallenregistrierung</span></h6>
+                    <p class="card-text" style="font-size: 25px;">
+                        <span id="cname"></span><br><span id="cmtgl"></span></p>
+                    <img id="cqrcode" class="img-fluid" style="width: 300px;height: 300px;" />
+                </div>
+            </div>
+
+        </div>
+
+    </body>
+</html>
+
+

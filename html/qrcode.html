@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta http-equiv="content-type" content="text/html; charset=UTF-8">
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Scanner | Kletterdom</title>
+        <link rel="shortcut icon" type="image/x-icon" href="img/favicon.ico">        
+        <link rel="stylesheet" type="text/css" href="css/bootstrap.min.css">
+        <link rel="stylesheet" type="text/css" href="css/main.css"/>
+        <link rel="stylesheet" type="text/css" href="css/qrcode.css"/>
+        <script src="../js/jquery-1.12.4.min.js"></script> 
+        <script src="../js/html5qrcode.js"></script>
+        <script>
+            function abbruch() {
+                $('#infocard').hide();
+            }
+
+            $(function () {
+                $("#qr-reader-results").val("");
+                var lastResult, countResults = 0;
+                function onScanSuccess(qrCodeMessage) {
+                    if ($("#qr-reader-results").val() != qrCodeMessage) {
+                        $("#qr-reader-results").val(qrCodeMessage);
+                        $.ajax({
+                            url: "php/controller.php",
+                            type: 'POST',
+                            dataType: 'json',
+                            data: {
+                                act: 'SCH',
+                                qr: $("#qr-reader-results").val()
+                            },
+                            complete: function (data) {
+                                var ret = JSON.parse(data.responseText);
+                                if (ret["ok"] != true) {
+                                    $("#qrinfo").html(ret["err"]);
+                                    $("#infotitel").html("Fehler");
+                                    $("#infocard").show();
+                                    $("#infocard").focus();
+                                    self.setTimeout("abbruch()", (1000 * 5));
+                                } else {
+                                    $("#infotitel").html("Anmeldung");
+                                    $("#qrinfo").html("Die Anmeldung ist durchgeführt");
+                                    $("#infocard").show();
+                                    $("#infocard").focus();
+                                    self.setTimeout("abbruch()", (1000 * 5));
+                                }
+                            },
+                            fail: function (data) {
+                                alert("Fehler beim CHECKIN");
+                            }
+                        });
+                    }
+                }
+                var html5Qr = new Html5QrcodeScanner("qr-reader", {fps: 10, qrbox: 250});
+                html5Qr.render(onScanSuccess);
+                $("#infocard").hide();
+                $("#infocard").on("keypress", abbruch);
+            });
+        </script>
+
+    </head>
+    <body>
+        <div id="qr-reader" ></div>
+        <input type="hidden" id="qr-reader-results">
+
+        <div id="infocard" class="container" tabindex="0">
+            <div class="card">
+                <div class="card-body" style="text-align: center;">
+                    <h4 id="infotitel" class="card-title"></h4>
+                    <div class="card-text">
+                        <p id="qrinfo">
+
+                        </p>
+                        <div class="row">
+                            <button class="btn btn_red" onclick="abbruch()">Schließen</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>            
+
+    </body>
+</html>

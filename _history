@@ -1,0 +1,164 @@
+o hash name,vorname,gebdat in mitglieder und prüfung  hash("sha512",$wert)
+o register checkt zustand der mitgliedschaft
+
+11.6.2026
+x qr-code status prüfen
+x dienst: links qr-self,register in neuen tab
+x verwalt: links checkin, qr-self,register in neuen tab
+x monatsstatistik anzeigen
+x abmelden zur startseite
+x farbenlogik
+x zutrittsinfo eingeben
+x controller: statistik aktualisieren
+
+10.6.2026
+x register
+x qr-code checkin
+
+bis 10.6.2026
+x index seite
+x login seite für halle und admin 
+x dienstseite
+x statistik anzeigen
+x checkin rudimentär
+x checkout
+x alle checkout
+x datentabelle
+x qrcode seite
+
+
+
+
+
+
+
+
+# Kletterdom Check-in – Funktionsdokumentation
+
+
+## Benutzerrollen
+x Hallendienst.
+x Admin
+
+## Öffentliche Bereiche
+x Startseite mit Hinweis auf die Registrierung.
+x Registrierungsformular für neue Personen.
+- Öffentliche QR-Code-Verify-Seite pro Registrierung.
+x -> von Homepage Datenschutzseite / Datenschutzhinweis.
+x Login-Seite
+
+## Registrierung
+x Neue Personen können sich über ein Formular registrieren.
+x Erfasst werden Vorname, Nachname, Geburtsdatum, E-Mail, Telefonnummer, Mitgliedsstatus, Adresse wenn Gast, Mitgliedsnummer wenn Mitglied, Haftungsausschluss 
+x Das Formular validiert Pflichtfelder und blockiert unvollständige Eingaben.
+x Bei Registrierung eines Mitglieds wird geprüft ob Nachname+Geburtsdatum mit Mitgliedsnummer übereinstimmen
+x Die Registrierung erzeugt einen persönlichen QR-Code-Token
+
+## QR-Code und Self-Service
+x Jede Registrierung besitzt einen eindeutigen `qr_token`.
+- Der QR-Code führt auf eine öffentliche Verify-URL.
+- Auf der Verify-Seite wird der Status der Person angezeigt.
+x Bei erlaubtem Zutritt kann dort ein Check-in bestätigt werden.
+x Blockierte Personen erhalten eine Meldung statt Check-in
+
+## Check-in-Logik
+x Check-ins werden als eigene Datensätze gespeichert.
+x Offene Check-ins bleiben so lange aktiv, bis sie ausgecheckt werden.
+x Nur ein offener Check-in pro Registrierung ist erlaubt.
+x Check-in ist abhängig vom Zutrittsstatus.
+x Nach erfolgreichem Check-in wird die Registrierung entsprechend aktualisiert.
+
+## Zutrittsstatus
+x `green`: Mitglied ok, direkter Check-in möglich. und Schnuppergast mit anz=0 
+- `blue`: Schnuppergast ok, direkter Check-in möglich.
+
+x `orange`: Warnung, Hallendienst muss prüfen.
+x `red`: kein Zutritt, kein Check-in möglich.
+
+x `blue`: für Checkout
+
+## Minderjährige
+x Die App erkennt Minderjährige automatisch.
+- Unter 14 Jahren ist Klettern nur unter Aufsicht möglich.
+- Bei 14 bis 17 Jahren ist eine Einverständniserklärung der Eltern nötig, wenn alleine zum klettern da
+x Das System zeigt Hinweise dazu in der Oberfläche an (access_reason)
+- Hallendienst kann bestätigen, dass die Erklärung abgegeben wurde.
+
+## Hallendienst-Bereich
+x Login-basierter Bereich für.
+x Übersicht mit Kennzahlen.
+x Liste aller eingecheckten Personen mit Suchfunktion.
+x Suche nach Vorname, Nachname, Mitgliedsnummer und Notizen.
+x Check-in manuell auslösen.
+x Check-out manuell auslösen.
+x Kulanz/Freigabe bei Sonderfällen.
+- Einverständniserklärungen bestätigen.
+x Alle offenen Check-ins gesammelt auschecken
+
+## QR-Code-Scanner
+x In der Hallendienst-Ansicht kann ein QR-Code-Scanner geöffnet werden.
+x Kamera wird im Browser gestartet.
+x Ein gescannter Token wird an die Verify-Route übergeben.
+x Scannen soll direkt zum passenden Check-in führen
+
+## Kulanz / Sonderfreigaben
+x Für Status Orange kann Hallendienst Kulanz gewähren.
+- Fall 1: Gast hat das Schnupperlimit erreicht, soll aber ausnahmsweise nochmals rein, Limit 3 Besuche
+- Fall 2: Mitglied hat Beitrag offen, kein Limit
+- Fall 3: Mitglied ist noch nicht Bestätigt / in der Datenbank, kein Limit
+x Kulanz setzt einen Grund voraus, der eingetragen werden muss
+- Kulanz ist zeitlich begrenzt (aktuell bis Ende des Tages)
+
+## Admin-Bereich
+x Dashboard mit Kennzahlen.
+x Mitgliederimport.
+x Check-in-Export.
+x Registrierungen löschen.
+- Notizen ändern.
+- Inaktive Mitglieder bereinigen.
+- Veraltete Registrierungen bereinigen.
+
+
+## Mitgliederimport
+x Mitglieder werden per CSV importiert
+- ein Import aktualisiert members und synchronisiert dabei auch registrations
+- Delimiter des CSV wird automatisch erkannt
+- Reihenfolge der Spalten ist egal
+- jede Zeile wird einzeln geprüft; leere Zeilen und Zeilen mit falscher Spaltenanzahl werden übersprungen.
+x Der Import aktualisiert bestehende Datensätze oder legt neue an.
+- Fehlende Pflichtspalten (Mitgliedsnummer) stoppen den Import.
+- Es gibt eine explizite Bestätigung, wenn Mitglieder in der Quelle fehlen (Schutzlogik gegen versehentliches Löschen)
+x Der Import aktualisiert Mitgliedsstatus und Zahlungsstatus und den daraus folgenden access_status
+
+
+## Mitgliedslogik
+- Mitglieder werden über Mitgliedsnummer und Hash-Wert aus Name+Geburtsdatum abgeglichen.
+- Bei neuem Import kann ein Mitglied wieder auf grün gesetzt werden.
+- Offenstehende Beiträge können Mitglieder orange markieren.
+- Inaktive Mitglieder werden rot markiert.
+
+## Auto-Checkout
+- Ein Hintergrundjob oder Command schließt offene Check-ins nach 3 Stunden automatisch.
+- Danach wird das `checked_out_at`-Feld gesetzt.
+- Anschließend wird die Registrierung je nach Regel erneut bewertet 
+
+## Bereinigungen
+x Admin kann veraltete Registrierungen löschen.
+x Admin kann inaktive Mitglieder löschen.
+- Zugehörige Check-ins werden mit entfernt, wenn die Regel das vorsieht.
+
+
+## Exporte
+x Check-in-Daten können exportiert werden.
+x Export dient Auswertung und Archivierung.
+x Export soll Registrierungsdaten mit einschließen, soweit benötigt
+
+## Dashboard
+x Zeigt heutige Check-ins.
+x Zeigt Registrierungen gesamt.
+x Zeigt aktive und inaktive Mitglieder.
+x Zeigt Auslastungsdiagramm über 30 Tage.
+- Unterschiedliche Kennzahlen für Hallendienst und Admin
+
+## Mitglieder
+- Mitglieder-Tabelle speichert nur die nötigen Felder für den Abgleich

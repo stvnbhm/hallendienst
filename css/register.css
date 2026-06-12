@@ -1,0 +1,26 @@
+.form-label {
+  width: 120px;
+}
+
+.container{
+    max-width:800px;
+    margin-bottom: 20px;
+}
+.nav-tabs .nav-link.active {
+    background-color:#CFE2FF;
+}
+
+#tab-1, #tab-2{
+    padding:5px;
+    min-height:70px;
+}
+
+#art{
+    border: 1px solid #909090;
+    border-radius:5px;
+}
+
+.error{
+    border-color:red;
+    border-width: 3px;
+}

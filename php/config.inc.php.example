@@ -1,0 +1,12 @@
+<?php
+
+/*
+* (c) Michael Klein
+* Programmversion vom 07.04.2020
+*
+* Kopiere diese Datei nach config.inc.php und passe die Werte an.
+*/
+define('DB_HOST', "localhost");
+define('DB_PORT', "3306");
+define('DB_USERNAME', "user");
+define('DB_PASSWORD', "passwd");

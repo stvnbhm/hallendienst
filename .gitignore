@@ -1,0 +1,15 @@
+# macOS
+.DS_Store
+
+# Editor / IDE
+.idea/
+.vscode/
+*.swp
+*~
+
+# PHP / Logs
+*.log
+vendor/
+
+# Lokale Konfiguration (DB-Zugangsdaten)
+php/config.inc.php
