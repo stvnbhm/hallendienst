@@ -44,9 +44,27 @@ function mysql_open($db_name)
  * @ret: anzahl
  * 
  */
+function is_open_checkin($checkout) {
+    return $checkout === null || $checkout === '' || $checkout === '0000-00-00 00:00:00';
+}
+
+function format_checkin_info($checkin) {
+    if ($checkin === null || $checkin === '') {
+        return '';
+    }
+    $ts = strtotime($checkin);
+    if ($ts === false) {
+        return '';
+    }
+    return 'Eingecheckt ' . date('H:i', $ts) . ' Uhr';
+}
+
 function mysql_count($sql) {
     global $con;
     $rs = mysqli_query($con,$sql);
+    if (!$rs) {
+        return 0;
+    }
     $fi = mysqli_fetch_assoc($rs);
     if (empty($fi["anz"])) {
         return(0);

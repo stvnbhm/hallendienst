@@ -14,13 +14,13 @@ $html[0] = str_replace("{benutzer}",@$_SESSION["user"],$html[0]);
 
 // statistik erzeugen
 // angemeldet
-$sql="select count(uid) as anz from checkin where checkin like '%".date("Y-m-d")."%' and checkout='0000-00-00 00:00:00'";
+$sql="select count(uid) as anz from checkin where checkin like '%".date("Y-m-d")."%' and checkout IS NULL";
 $checkin = mysql_count($sql);
 // registriert
 $sql="select count(uid) as anz from registriert ";
 $registriert = mysql_count($sql);
 // angemeldet gast
-$sql="select count(c.uid) as anz from checkin as c left join registriert as r on r.uid=c.registeruid  where funktion='gast' and c.checkin like '".date("Y-m-d")."%' and c.checkout='0000-00-00 00:00:00'";
+$sql="select count(c.uid) as anz from checkin as c left join registriert as r on r.uid=c.registeruid  where funktion='gast' and c.checkin like '".date("Y-m-d")."%' and c.checkout IS NULL";
 $gast = mysql_count($sql);
 
 //angemeldet mitgleider
@@ -34,7 +34,12 @@ $html[0] = str_replace("{checkin}",$checkin,$html[0]);
 echo $html[0];
 
 // Tabelle aufbauen
-$sql = "select r.*,checkin,checkout,count(c.registeruid) as anz from registriert as r left join checkin as c on r.uid=c.registeruid group by r.uid order by trim(name),vorname; ";
+$heute = date("Y-m-d");
+$sql = "select r.*,"
+     . "(select c.checkin from checkin c where c.registeruid=r.uid and c.checkout IS NULL and c.checkin like '".$heute."%' order by c.checkin desc limit 1) as checkin,"
+     . "(select c.checkout from checkin c where c.registeruid=r.uid and c.checkout IS NULL and c.checkin like '".$heute."%' order by c.checkin desc limit 1) as checkout,"
+     . "(select count(*) from checkin c2 where c2.registeruid=r.uid) as anz "
+     . "from registriert as r order by trim(name),vorname";
 $rs = mysqli_query($con,$sql);
 while ($fi = mysqli_fetch_assoc($rs)) {
     $btncolor="btn_green";
@@ -88,13 +93,21 @@ while ($fi = mysqli_fetch_assoc($rs)) {
     $temp = str_replace("{uid}",$fi["uid"],$temp);
     $temp = str_replace("{mtgl}",$fi["mtgl"],$temp);
     $temp = str_replace("{info}",$info,$temp);
-    if ($fi["checkin"]!="" && $fi["checkout"]=="0000-00-00 00:00:00") {
-        $temp = str_replace("{checkin-info}",$fi["checkin"],$temp);
-        $temp = str_replace("{button}","Check-OUT",$temp);
+    $eingecheckt_heute = (
+        $fi["checkin"] != ""
+        && is_open_checkin($fi["checkout"])
+        && str_starts_with($fi["checkin"], $heute)
+    ) ? 1 : 0;
+    $temp = str_replace("{eingecheckt_heute}", $eingecheckt_heute, $temp);
+    if ($fi["checkin"]!="" && is_open_checkin($fi["checkout"])) {
+        $temp = str_replace("{checkin-info}", format_checkin_info($fi["checkin"]), $temp);
+        $temp = str_replace("{button}","Check-out",$temp);
+        $temp = str_replace("{row_checked_in}","is-checked-in",$temp);
         $btncolor="btn_blue"; /* checkout */
     } else {
         $temp = str_replace("{checkin-info}","",$temp);
-        $temp = str_replace("{button}","Check-IN",$temp);
+        $temp = str_replace("{button}","Check-in",$temp);
+        $temp = str_replace("{row_checked_in}","",$temp);
     }
     $temp = str_replace("{checkincolor}",$btncolor,$temp);
     $temp = str_replace("{bgcolor}",$bgcolor,$temp);

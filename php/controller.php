@@ -118,7 +118,7 @@ if ($action == "SCH") {
             }
         }
         if ($error=="") { // kein fehler eintragen
-            $sql = "select * from checkin where  registeruid='" . $ds["uid"] . "' and checkin like '" . date("Y-m-d") . "%' and checkout='0000-00-00 00:00:00';";
+            $sql = "select * from checkin where  registeruid='" . $ds["uid"] . "' and checkin like '" . date("Y-m-d") . "%' and checkout IS NULL;";
             $rs = mysqli_query($con, $sql);
             if ($rs->num_rows == 0) {
                 $sql = "insert into checkin (registeruid,mtgl,checkin) values('" . $ds["uid"] . "','" . $ds["mtgl"] . "',now());";
@@ -152,16 +152,16 @@ if ($action == "CH") {
     $mtgl = $_REQUEST["mtgl"];
     $info=$_REQUEST["info"];
     // prüfen ob schon vorhanden
-    $sql = "select * from checkin where  registeruid='" . $uid . "' and checkin like '" . date("Y-m-d") . "%' and checkout='0000-00-00 00:00:00';";
+    $sql = "select * from checkin where  registeruid='" . $uid . "' and checkin like '" . date("Y-m-d") . "%' and checkout IS NULL;";
     $rs = mysqli_query($con, $sql);
     if ($rs->num_rows == 0) {
         $sql = "insert into checkin (registeruid,mtgl,checkin,info) values('" . $uid . "','" . $mtgl . "',now(),'" . $mtgl . "');";
         $res = mysqli_query($con, $sql);
-        $ret = '{"art":"ci","dat":"' . date("d.m.Y H:s:i") . '"';
+        $ret = '{"art":"ci","dat":"' . format_checkin_info(date('Y-m-d H:i:s')) . '"';
     } else {
         $sql = "update checkin set checkout=now() where registeruid='" . $uid . "';";
         $res = mysqli_query($con, $sql);
-        $ret = '{"art":"co","dat":"' . date("d.m.Y H:s:i") . '"';
+        $ret = '{"art":"co","dat":""';
     }
     if ($res) {
         echo $ret . ',"ok":true}';
@@ -177,7 +177,7 @@ if ($action == "CH") {
  */
 if ($action == "COA") {
     $con = mysql_open("hallendienst");
-    $sql = "update checkin set checkout=now() where checkout='0000-00-00 00:00:00'";
+    $sql = "update checkin set checkout=now() where checkout IS NULL";
     $res = mysqli_query($con, $sql);
     if ($res) {
         echo "true";
@@ -192,13 +192,13 @@ if ($action == "COA") {
  */
 if ($action == "stat") {
     $con = mysql_open("hallendienst");
-    $sql="select count(uid) as anz from checkin where checkin like '%".date("Y-m-d")."%' and checkout='0000-00-00 00:00:00'";
+    $sql="select count(uid) as anz from checkin where checkin like '%".date("Y-m-d")."%' and checkout IS NULL";
     $check = mysql_count($sql);
     // registriert
     $sql="select count(uid) as anz from registriert ";
     $reg = mysql_count($sql);
     // angemeldet gast
-    $sql="select count(c.uid) as anz from checkin as c left join registriert as r on r.uid=c.registeruid  where funktion='gast' and c.checkin like '".date("Y-m-d")."%' and c.checkout='0000-00-00 00:00:00'";
+    $sql="select count(c.uid) as anz from checkin as c left join registriert as r on r.uid=c.registeruid  where funktion='gast' and c.checkin like '".date("Y-m-d")."%' and c.checkout IS NULL";
     $gast = mysql_count($sql);
     //angemeldet mitgleider
     $mit=$checkin-$gast;
@@ -226,7 +226,7 @@ if ($action == "import") {
         $change = 0;
         $f = fopen($_FILES['csv']['tmp_name'], "r");
         while (feof($f) == false) {
-            $arr = fgetcsv($f, 1000, ";", '"');
+            $arr = fgetcsv($f, 1000, ";", '"', "\\");
             if ($arr !== false) {
                 if ($arr[0] != "Mitgliedsnummer") {
                     
@@ -291,7 +291,7 @@ if ($action=="exp") {
 if ($action == "bar") {
     $ret="";
     $con = mysql_open("hallendienst");
-    $sql="select month(checkin) as mon,count(uid) as anz from checkin where year(checkin)='".date("Y")."' group by month(checkin) order by checkin";
+    $sql="select month(checkin) as mon,count(uid) as anz from checkin where year(checkin)='".date("Y")."' group by month(checkin) order by mon";
     $rs=mysqli_query($con,$sql);
     while($ds=mysqli_fetch_assoc($rs)) {
         if ($ret!="") { $ret.=","; }

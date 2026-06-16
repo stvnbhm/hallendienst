@@ -15,6 +15,8 @@
         <script src="../js/datatables.min.js"></script>        
         <script src="../js/bootstrap.bundle.min.js"></script> 
         <script>
+            var table;
+
             /* prüfe den status und verlange Freigabe */
             function checkinout(uid, mtgl, status) {
                 if (status == "btn_green" || status == "btn_blue") {
@@ -24,7 +26,7 @@
                     $('#checkintxt').html("2. Besuch");
                     $("#checkinuid").val(uid);
                     $("#checkininfo").val("");
-                    $("#infoinput").show();
+                    $("#infoinput-backdrop").show();
                 }
                 if (status == "btn_red") {
                     if (mtgl=="gast") {
@@ -34,7 +36,7 @@
                     }
                     $("#checkinuid").val(uid);
                     $("#checkininfo").val("");
-                    $("#infoinput").show();
+                    $("#infoinput-backdrop").show();
                 }
             }
             function checkok(uid, mtgl, info) {
@@ -54,19 +56,26 @@
                         if (ret["ok"] != true) {
                             alert("Fehler beim CHECKIN" + data);
                         } else {
+                            var $row = $("#btn" + uid).closest("tr");
                             $("#btn" + uid).removeClass();
-                            $("#btn" + uid).addClass("btn");
                             if (ret["art"] == "ci") {
-                                // button auf check-out ändern
-                                $("#btn" + uid).addClass("btn_yellow");
-                                $("#btn" + uid).text("CHECK-OUT");
+                                $("#btn" + uid).addClass("btn btn_blue dienst-action-btn");
+                                $("#btn" + uid).text("Check-out");
                                 $("#info" + uid).html(ret["dat"]);
+                                $row.data("eingecheckt-heute", 1);
+                                $row.attr("data-status", "btn_blue");
+                                $row.addClass("is-checked-in");
                             }
                             if (ret["art"] == "co") {
-                                // button auf checkin ändern
-                                $("#btn" + uid).addClass("btn_green");
-                                $("#btn" + uid).text("CHECK-IN");
+                                $("#btn" + uid).addClass("btn btn_green dienst-action-btn");
+                                $("#btn" + uid).text("Check-in");
                                 $("#info" + uid).html("");
+                                $row.data("eingecheckt-heute", 0);
+                                $row.attr("data-status", "btn_green");
+                                $row.removeClass("is-checked-in");
+                            }
+                            if (table) {
+                                table.draw();
                             }
                         }
                     },
@@ -76,13 +85,13 @@
                 });
             }
             function abbruch() {
-                $('#infoinput').hide();
+                $('#infoinput-backdrop').hide();
             }
             function checkininfo() {
                 var uid = $("#checkinuid").val();
                 var info = $("#checkininfo").val();
                 checkok(uid, 'gast', info);
-                $('#infoinput').hide();
+                $('#infoinput-backdrop').hide();
             }
             function checkoutall() {
                 /* alle auschecken */
@@ -107,11 +116,31 @@
             }
 
             function init() {
-                $('#grid-data').DataTable({
+                $.fn.dataTable.ext.search.push(function (settings, data, dataIndex) {
+                    if (settings.nTable.id !== 'grid-data') {
+                        return true;
+                    }
+                    var api = new $.fn.dataTable.Api(settings);
+                    var row = api.row(dataIndex).node();
+                    var eingechecktHeute = $(row).data('eingecheckt-heute') === 1;
+                    var term = $('#personensuche').val().trim().toLowerCase();
+                    if (term === '') {
+                        return eingechecktHeute;
+                    }
+                    var haystack = (data[0] + ' ' + data[1] + ' ' + data[2]).toLowerCase();
+                    return haystack.indexOf(term) !== -1;
+                });
+                table = $('#grid-data').DataTable({
+                    dom: 'rtip',
+                    lengthChange: false,
+                    pageLength: 50,
                     language: {
                         url: './css/de-DE.json',
                     },
                     order: [[1, 'asc']]
+                });
+                $('#personensuche').on('input', function () {
+                    table.draw();
                 });
             }
 
@@ -125,14 +154,19 @@
             }
             $(function () {
                 init();
-                $("#infoinput").hide();
+                $("#infoinput-backdrop").hide();
+                $("#infoinput-backdrop").on("click", function (e) {
+                    if (e.target === this) {
+                        abbruch();
+                    }
+                });
             });
         </script>
 
     </head>
-    <body>
-        <div class="container">
-            <nav class="navbar navbar-expand-lg navbar-light bg-light">
+    <body class="dienst-page">
+        <div class="container dienst-container">
+            <nav class="navbar navbar-expand-lg navbar-light bg-light dienst-navbar">
                 <div class="container-fluid">
                     <a class="navbar-brand" href="#"><img class="img-fluid logo-small" src="../img/logo-small.png" alt="ÖTK"/></a>
                     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarText" aria-controls="navbarText" aria-expanded="false" aria-label="Toggle navigation">
@@ -157,100 +191,102 @@
                     </div>
                 </div>
             </nav>        
-            <div class="row" id="anzahl">
-                <div class="col">
-                    <div class="card">
+            <div class="row g-2 g-md-3" id="anzahl">
+                <div class="col-6 col-md-3">
+                    <div class="card dienst-stat-card">
                         <div class="card-header checkin">eingecheckt</div>
                         <div class="card-body">
-                            <p id="statcheckin" class="card-text">{checkin}</p>
+                            <p id="statcheckin" class="card-text dienst-stat-value">{checkin}</p>
                         </div>
                     </div>
                 </div>
-                <div class="col">
-                    <div class="card">
+                <div class="col-6 col-md-3">
+                    <div class="card dienst-stat-card">
                         <div class="card-header gast">Gäste</div>
                         <div class="card-body">
-                            <p id="statgast"  class="card-text">{gast}</p>
+                            <p id="statgast" class="card-text dienst-stat-value">{gast}</p>
                         </div>
                     </div>
                 </div>
-                <div class="col">
-                    <div class="card">
+                <div class="col-6 col-md-3">
+                    <div class="card dienst-stat-card">
                         <div class="card-header mitglied">Mitglieder</div>
                         <div class="card-body">
-                            <p id="statmitg"  class="card-text">{mitglied}</p>
+                            <p id="statmitg" class="card-text dienst-stat-value">{mitglied}</p>
                         </div>
                     </div>
                 </div>
-                <div class="col">
-                    <div class="card">
+                <div class="col-6 col-md-3">
+                    <div class="card dienst-stat-card">
                         <div class="card-header register">Registrierungen</div>
                         <div class="card-body">
-                            <p id="statregister"  class="card-text">{registriert}</p>
+                            <p id="statregister" class="card-text dienst-stat-value">{registriert}</p>
                         </div>
                     </div>
                 </div>
             </div>
            
-            <div class="row" id="checkin">
-                <div class="col-6 titel">
+            <div class="row dienst-toolbar" id="checkin">
+                <div class="col-12 col-md-6 titel">
                     <h2>CheckIn Ansicht</h2>
                 </div>
-                <div class="col-6 text-end">
-                    <button class="btn btn-primary" type="submit" onclick="checkoutall();">Alle auschecken</button>
-                    <button class="btn btn-primary" type="submit" onclick="qropen();">QR-Code scannen</button>
+                <div class="col-12 col-md-6 text-md-end checkin-actions">
+                    <button class="btn btn-outline-danger mb-2 mb-md-0" type="button" onclick="checkoutall();">Alle auschecken</button>
+                    <button class="btn btn-primary" type="button" onclick="qropen();">QR-Code scannen</button>
                 </div>
             </div>
-            <div class="container">
+            <div id="suche" class="row mb-3">
+                <div class="col-12">
+                    <label for="personensuche" class="form-label fw-bold">Person suchen</label>
+                    <div class="input-group input-group-lg dienst-search-group">
+                        <input type="search" id="personensuche" class="form-control"
+                               placeholder="Name, Vorname oder Mitgliedsnummer …" autocomplete="off" autofocus>
+                    </div>
+                </div>
+            </div>
+            <div class="dienst-list-wrap table-responsive">
 
-                <table id="grid-data" class="table table-condensed table-hover table-striped">
+                <table id="grid-data" class="dienst-table table mb-0">
                     <thead>
                         <tr>
                             <th>MglNr</th>
                             <th>Name</th>
                             <th>Info</th>
-                             <th>Funktionen</th>
+                            <th>Funktionen</th>
                         </tr>
                     </thead>
                     <tbody>
                         {part}
-                        <tr>
-                            <td>{mtgl}</td>
-                            <td><span  {statuscol}>{name} {vorname}</span></td>
-                            <td>{info}</td>
-                            <td>
-                                <span id="info{uid}">{checkin-info}</span><br>
-                                <button id="btn{uid}" class="btn {checkincolor}" onclick="checkinout({uid}, '{mtgl}', '{checkincolor}')">{button}</button>
+                        <tr class="dienst-row {row_checked_in}" data-eingecheckt-heute="{eingecheckt_heute}" data-status="{checkincolor}">
+                            <td data-label="MglNr">{mtgl}</td>
+                            <td data-label="Name"><span {statuscol}>{name} {vorname}</span></td>
+                            <td data-label="Info">{info}</td>
+                            <td data-label="Aktion" class="dienst-cell-action">
+                                <span id="info{uid}" class="dienst-checkin-time">{checkin-info}</span>
+                                <button id="btn{uid}" class="dienst-action-btn btn {checkincolor}" type="button" onclick="checkinout({uid}, '{mtgl}', '{checkincolor}')">{button}</button>
                             </td>
                         </tr>
                         {part}
                     </tbody>        
                 </table>
-            </div>            
-            <div id="infoinput" class="container">
+            </div>
+        </div>
+
+        <div id="infoinput-backdrop" class="infoinput-backdrop">
+            <div id="infoinput" class="infoinput-dialog" role="dialog" aria-labelledby="infoinput-title" aria-modal="true">
                 <div class="card">
-                    <div class="card-body" style="text-align: center;">
-                        <h4 class="card-title">Info</h4>
-                        <div class="card-text">
-                        <div class="row">
-                            <input type="hidden" id="checkinuid">
-                            <span id="checkintxt"></span>
-                        </div>
-                        <div class="row">
-                            <textarea id="checkininfo"></textarea>
-                        </div>
-                        <div class="row">
-                        <div class="col">
-                            <button class="btn btn_blue" onclick="checkininfo()">Check-IN</button>
-                        </div>
-                        <div class="col">
-                            <button class="btn btn_red" onclick="abbruch()">Abbruch</button>
-                        </div>
-                        </div>
+                    <div class="card-body">
+                        <h4 class="card-title" id="infoinput-title">Info</h4>
+                        <p class="infoinput-message" id="checkintxt"></p>
+                        <input type="hidden" id="checkinuid">
+                        <textarea id="checkininfo" class="form-control" rows="4" placeholder="Bemerkung (optional)"></textarea>
+                        <div class="infoinput-actions">
+                            <button class="btn btn_blue" type="button" onclick="checkininfo()">Check-IN</button>
+                            <button class="btn btn_red" type="button" onclick="abbruch()">Abbruch</button>
                         </div>
                     </div>
                 </div>
-            </div>            
+            </div>
         </div>
     </body>
 </html>
