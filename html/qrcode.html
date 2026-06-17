@@ -9,92 +9,7 @@
         <link rel="stylesheet" type="text/css" href="css/qrcode.css"/>
         <script src="js/jquery-1.12.4.min.js"></script>
         <script src="js/html5qrcode.js"></script>
-        <script>
-            var resetTimer = null;
-
-            function updateClock() {
-                var now = new Date();
-                $("#self-checkin-clock").text(
-                    now.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })
-                );
-            }
-
-            function setStatus(state, title, message) {
-                var icons = {
-                    ready: "○",
-                    processing: "…",
-                    success: "✓",
-                    error: "✕"
-                };
-                $("#infocard").attr("data-state", state);
-                $("#status-icon").text(icons[state] || "○");
-                $("#infotitel").text(title);
-                $("#qrinfo").text(message);
-                $("#status-hint-ready").toggle(state === "ready");
-                $("#scan-headline").text(state === "ready" ? "QR-Code scannen" : "Scanner pausiert");
-                $("#scan-subline").text(
-                    state === "ready" ? "QR-Code vor die Kamera halten" : "Gleich geht es weiter …"
-                );
-                $("#scanner-paused").toggleClass("is-visible", state !== "ready");
-            }
-
-            function abbruch() {
-                if (resetTimer) {
-                    clearTimeout(resetTimer);
-                    resetTimer = null;
-                }
-                $("#qr-reader-results").val("");
-                setStatus("ready", "Bereit", "QR-Code vorhalten");
-            }
-
-            function scheduleReset(ms) {
-                if (resetTimer) {
-                    clearTimeout(resetTimer);
-                }
-                resetTimer = setTimeout(abbruch, ms);
-            }
-
-            $(function () {
-                updateClock();
-                setInterval(updateClock, 1000);
-                setStatus("ready", "Bereit", "QR-Code vorhalten");
-
-                function onScanSuccess(qrCodeMessage) {
-                    if ($("#qr-reader-results").val() === qrCodeMessage) {
-                        return;
-                    }
-                    $("#qr-reader-results").val(qrCodeMessage);
-                    setStatus("processing", "Code wird geprüft …", "Bitte kurz warten");
-
-                    $.ajax({
-                        url: "php/controller.php",
-                        type: "POST",
-                        dataType: "json",
-                        data: {
-                            act: "SCH",
-                            qr: $("#qr-reader-results").val()
-                        },
-                        complete: function (data) {
-                            var ret = JSON.parse(data.responseText);
-                            if (ret["ok"] !== true) {
-                                setStatus("error", "Fehler", ret["err"] || "Check-in nicht möglich");
-                                scheduleReset(5000);
-                            } else {
-                                setStatus("success", "Erfolgreich eingecheckt", "Willkommen im Kletterdom");
-                                scheduleReset(3000);
-                            }
-                        },
-                        fail: function () {
-                            setStatus("error", "Technischer Fehler", "Verbindung fehlgeschlagen");
-                            scheduleReset(5000);
-                        }
-                    });
-                }
-
-                var html5Qr = new Html5QrcodeScanner("qr-reader", { fps: 10, qrbox: 250 });
-                html5Qr.render(onScanSuccess);
-            });
-        </script>
+        <script src="js/self-checkin.js"></script>
     </head>
     <body class="qrcode-page">
         <div id="self-checkin-app">
@@ -125,8 +40,6 @@
                         <h2 id="infotitel" class="status-headline">Bereit</h2>
                         <p id="qrinfo" class="status-subline">QR-Code vorhalten</p>
                         <div id="status-hint-ready" class="status-hint">
-                            <p><span class="hint-ok">Direkter Check-in:</span> Grün / Blau</p>
-                            <p><span class="hint-warn">Sonst:</span> Hallendienst</p>
                         </div>
                     </div>
                 </section>

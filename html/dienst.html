@@ -87,6 +87,19 @@
             function abbruch() {
                 $('#infoinput-backdrop').hide();
             }
+            function isInfoModalOpen() {
+                return $('#infoinput-backdrop').is(':visible');
+            }
+            function clearPersonensuche() {
+                var $suche = $('#personensuche');
+                if ($suche.val() === '') {
+                    return;
+                }
+                $suche.val('');
+                if (table) {
+                    table.draw();
+                }
+            }
             function checkininfo() {
                 var uid = $("#checkinuid").val();
                 var info = $("#checkininfo").val();
@@ -158,6 +171,20 @@
                 $("#infoinput-backdrop").on("click", function (e) {
                     if (e.target === this) {
                         abbruch();
+                    }
+                });
+                $(document).on("keydown", function (e) {
+                    if (e.key !== "Escape" && e.keyCode !== 27) {
+                        return;
+                    }
+                    if (isInfoModalOpen()) {
+                        e.preventDefault();
+                        abbruch();
+                        return;
+                    }
+                    if ($("#personensuche").val() !== "") {
+                        e.preventDefault();
+                        clearPersonensuche();
                     }
                 });
             });

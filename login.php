@@ -5,14 +5,17 @@ require "php/functions.inc.php";
 $err="";
 $html=HTMLread("html/login.html");
 
-if ($_REQUEST["name"]!="") {
+$loginName = $_REQUEST["name"] ?? "";
+$loginPassword = $_REQUEST["password"] ?? "";
+
+if ($loginName != "") {
     $err="";
     $con=mysql_open("hallendienst");
-    $sql="select * from benutzer where name='".$_REQUEST["name"]."'";
+    $sql="select * from benutzer where name='".$loginName."'";
     $rs=mysqli_query($con,$sql);
     if ($fi=mysqli_fetch_assoc($rs)) {
-//        if ($fi["passwort"]==password_hash($_REQUEST["passwort"], PASSWORD_BCRYPT, ["cost" => 13])) {
-        if ($fi["passwort"] == $_REQUEST["password"]) {
+//        if ($fi["passwort"]==password_hash($loginPassword, PASSWORD_BCRYPT, ["cost" => 13])) {
+        if ($fi["passwort"] == $loginPassword) {
             $_SESSION["user"]=$fi["name"]; // username 
             if ($fi["function"]=="ADMIN") {
                 header("location:verwalt.php");

@@ -8,9 +8,38 @@
         <link rel="stylesheet" type="text/css" href="../css/bootstrap.min.css">
         <link rel="stylesheet" type="text/css" href="../css/register.css">
 
-        <script src="../js/jquery-4.0.0.min.js"></script> 
+        <script src="../js/jquery-1.12.4.min.js"></script> 
         <script src="../js/bootstrap.bundle.min.js"></script> 
         <script>
+            function isMitgliedTab() {
+                return $('a[href="#tab-1"]').hasClass("active");
+            }
+
+            function showRegQr(ret) {
+                var src = ret.qr_url;
+                if (!src && ret.code) {
+                    src = "php/qrcode.inc.php?d=" + encodeURIComponent(ret.code) + "&w=300&h=300";
+                }
+                if (!src && ret.qr) {
+                    src = "data:image/png;base64," + ret.qr;
+                }
+                $("#cqrcode").attr("src", src);
+            }
+
+            function showAusweis(ret) {
+                var mtglLabel = $("#mtgl").val() || "GAST";
+                showRegQr(ret);
+                $("#cname").html($("#vorname").val() + " " + $("#nachname").val());
+                $("#cmtgl").html(mtglLabel);
+                if (ret.info) {
+                    $("#error").html(ret.info);
+                } else {
+                    $("#error").html("");
+                }
+                $("#ausweis").show();
+                $("html, body").animate({ scrollTop: $("#ausweis").offset().top }, 300);
+            }
+
             function save() {
                 var error = false;
                 var errtxt = "";
@@ -26,7 +55,7 @@
                         $(item).removeClass("error");
                     }
                 });
-                if ($("#tab-1").hasClass("active")) { // mitglied -> mtgl prüfen
+                if (isMitgliedTab()) { // mitglied -> mtgl prüfen
                     if ($("#mtgl").val() == "") {
                         $("#mtgl").addClass("error");
                         errtxt += "#mtgl, ";
@@ -55,13 +84,13 @@
                     $("#dsgvo").removeClass("error");
                 }
                 if (error == false) {
-                    // wenn alles ok speichern
+                    $("#submit").prop("disabled", true);
                     $.ajax({
                         url: "php/controller.php",
-                        type: 'POST',
-                        dataType: 'json',
+                        type: "POST",
+                        dataType: "json",
                         data: {
-                            act: 'REG',
+                            act: "REG",
                             vorname: $("#vorname").val(),
                             nachname: $("#nachname").val(),
                             gebdat: $("#gebdat").val(),
@@ -72,22 +101,23 @@
                             ort: $("#ort").val(),
                             tel: $("#tel").val(),
                             dsgvo: $("#dsgvo")[0].checked
-
                         },
-                        complete: function (data) {
-                            var ret = JSON.parse(data.responseText);
-                            if (ret["ok"] != true) {
-                                alert("Fehler beim CHECKIN" + data);
-                            } else {
-                                $("#cqrcode").attr('src', 'data:image/png;base64,' + ret["qr"]);
-                                $("#cname").html($("#vorname").val() + " " + $("#nachname").val());
-                                $("#cmtgl").html($("#mtgl").val());
-                                $("#submit").prop("disabled", true);
-                                $("#ausweis").show();
+                        success: function (ret) {
+                            if (ret.art === "err") {
+                                $("#error").html(ret.info || "Fehler bei der Registrierung.");
+                                $("#submit").prop("disabled", false);
+                                return;
                             }
+                            if (!ret.qr && !ret.qr_url && !ret.code) {
+                                $("#error").html("QR-Code konnte nicht erzeugt werden.");
+                                $("#submit").prop("disabled", false);
+                                return;
+                            }
+                            showAusweis(ret);
                         },
-                        fail: function (data) {
-                            alert("Fehler beim CHECKIN");
+                        error: function () {
+                            $("#error").html("Fehler bei der Registrierung. Bitte erneut versuchen.");
+                            $("#submit").prop("disabled", false);
                         }
                     });
                 } else {
@@ -184,7 +214,7 @@
                     <h6 class="text-muted mb-2 card-subtitle"><span style="color: rgb(33, 37, 41);">Hallenregistrierung</span></h6>
                     <p class="card-text" style="font-size: 25px;">
                         <span id="cname"></span><br><span id="cmtgl"></span></p>
-                    <img id="cqrcode" class="img-fluid" style="width: 300px;height: 300px;" />
+                    <img id="cqrcode" class="img-fluid reg-qr-image" alt="Registrierungs-QR-Code" />
                 </div>
             </div>
 

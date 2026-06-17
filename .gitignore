@@ -13,3 +13,7 @@ vendor/
 
 # Lokale Konfiguration (DB-Zugangsdaten)
 php/config.inc.php
+
+# Docker
+.env
+docker/mysql/data/

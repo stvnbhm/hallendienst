@@ -24,3 +24,15 @@
     border-color:red;
     border-width: 3px;
 }
+
+#ausweis {
+    display: none;
+}
+
+.reg-qr-image {
+    width: 300px;
+    max-width: 100%;
+    height: auto;
+    display: block;
+    margin: 0 auto;
+}

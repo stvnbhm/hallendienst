@@ -5,6 +5,9 @@
 * Programmversion vom 07.04.2020
 *
 * Kopiere diese Datei nach config.inc.php und passe die Werte an.
+*
+* Docker: cp .env.example .env && docker compose up --build
+* (config.inc.php wird im Container automatisch aus .env erzeugt)
 */
 define('DB_HOST', "localhost");
 define('DB_PORT', "3306");

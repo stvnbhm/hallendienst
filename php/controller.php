@@ -9,11 +9,11 @@ session_start();
 require("functions.inc.php");
 require("qrcode.inc.php");
 
-if ($_SESSION["user"]=="") {
+if (($_SESSION["user"] ?? "") == "") {
 //    header("location:../index.php");
 }
 
-$action = $_REQUEST["act"];
+$action = $_REQUEST["act"] ?? "";
 
 /*
  * register
@@ -22,62 +22,90 @@ $action = $_REQUEST["act"];
  * sonst fehler ausgeben
  */
 if ($action == "REG") {
+    header("Content-Type: application/json; charset=utf-8");
+
     $con = mysql_open("hallendienst");
-    if ($_REQUEST["mtgl"] == "") {
+    if (($_REQUEST["mtgl"] ?? "") == "") {
         $_REQUEST["mtgl"] = "GAST";
     }
-    $qrcode=uniqid('',true);
+    $funktion = ($_REQUEST["mtgl"] == "GAST") ? "gast" : "mitglied";
+    $qrcode = uniqid('', true);
     $noerr = true;
-    if ($_REQUEST["mtgl"]!="GAST") {
-        $sql = "select * from mitglieder where mtgl='" . $_REQUEST["mtgl"] . "' and name='" . daCrypt($_REQUEST["nachname"]) . "' and gebdat='" . daCrypt($_REQUEST["gebdat"]) . "'";
+    $errInfo = "";
+
+    if ($_REQUEST["mtgl"] != "GAST") {
+        $sql = "select * from mitglieder where mtgl='" . $_REQUEST["mtgl"] . "'";
         $rs = mysqli_query($con, $sql);
-        if ($ds = mysqli_fetch_assoc($rs)) {
-            if ((strtoupper($ds["name"]) == daCrypt(strtoupper($_REQUEST["nachname"]))) && ($ds["gebdat"] == daCrypt($_REQUEST["gebdat"])) && ($ds["mtgl"] == $_REQUEST["mtgl"])) {
-                $noerr = true;
-            } else {
-                $noerr=false;
-                $ret = '{"art":"err"."info":"Ihre Mitgliedsdaten stimmen nicht!"';
-            }
-        } else {
-            $noerr=false;
-            $ret = '{"art":"err"."info":"Ihre Mitgliedsdaten stimmen nicht!"';
+        $ds = mysqli_fetch_assoc($rs);
+        if (!$ds
+            || strtoupper($ds["name"]) != strtoupper($_REQUEST["nachname"])
+            || $ds["gebdat"] != $_REQUEST["gebdat"]) {
+            $noerr = false;
+            $errInfo = "Ihre Mitgliedsdaten stimmen nicht!";
         }
     }
-    if ($noerr) { // anlegen
-        // prüfen ob vorhanden
-        $sql = "select * from registriert where  vorname='" . $_REQUEST["vorname"] . "' and  name='" . $_REQUEST["nachname"] . "' and gebdat='" . $_REQUEST["gebdat"] . "'";
+
+    if ($noerr) {
+        $sql = "select qrcode from registriert where vorname='" . strtoupper($_REQUEST["vorname"]) . "'"
+            . " and name='" . strtoupper($_REQUEST["nachname"]) . "'"
+            . " and gebdat='" . $_REQUEST["gebdat"] . "'"
+            . " and mtgl='" . $_REQUEST["mtgl"] . "'";
         $rs = mysqli_query($con, $sql);
-        if ($ds = mysqli_fetch_assoc($rs)) {
-            if (($ds["name"] == strtoupper($_REQUEST["nachname"])) && ($ds["gebdat"] == $_REQUEST["gebdat"]) && ($ds["mtgl"] == $_REQUEST["mtgl"])) {
-                $noerr = true;
-            } else {
-                $noerr=false;
-                $ret = '{"art":"err"."info":"Ihre Mitgliedsdaten stimmen nicht!"';
-            }
-        } else {
-            $noerr=false;
-            $ret = '{"art":"err"."info":"Ihre Mitgliedsdaten stimmen nicht!"';
+        if ($existing = mysqli_fetch_assoc($rs)) {
+            $qrcode = $existing["qrcode"];
+            $generator = new QRCode($qrcode, ["w" => 300, "h" => 300]);
+            $image = $generator->render_image();
+            ob_start();
+            imagepng($image);
+            $imgdata = ob_get_clean();
+            imagedestroy($image);
+
+            echo json_encode([
+                "art" => "reg",
+                "dat" => date("d.m.Y H:i:s"),
+                "code" => $qrcode,
+                "qr_url" => "php/qrcode.inc.php?d=" . rawurlencode($qrcode) . "&w=300&h=300",
+                "qr" => base64_encode($imgdata),
+                "info" => "Registrierung bereits vorhanden – QR-Code erneut angezeigt.",
+                "ok" => true,
+            ]);
+            exit;
         }
+    }
+
+    if ($noerr) {
         $sql = "insert into registriert (datum,funktion,vorname,name,gebdat,mtgl,strasse,plz,ort,tel,email,qrcode) values(";
         $sql .= "'" . date("Y-m-d") . "','" . $funktion . "','" . strtoupper($_REQUEST["vorname"]) . "','" . strtoupper($_REQUEST["nachname"]) . "','" . $_REQUEST["gebdat"] . "','" . $_REQUEST["mtgl"] . "','" . $_REQUEST["strasse"] . "'";
         $sql .= ",'" . $_REQUEST["plz"] . "','" . $_REQUEST["ort"] . "','" . $_REQUEST["tel"] . "','" . $_REQUEST["email"] . "','" . $qrcode . "');";
         $rs = mysqli_query($con, $sql);
-        $generator = new QRCode($qrcode, "w=300&h=300");
-        $image = $generator->render_image();
-        ob_start();
-        imagepng($image);
-        $imgdata = ob_get_clean();
-        imagedestroy($image);
 
         if ($rs) {
-            $ret = '{"art":"reg","dat":"' . date("d.m.Y H:s:i") . '","qr":"'.base64_encode($imgdata).'"';
-        } else {
-            $ret = '{"art":"err"."info":"Fehler beim Anlegen!"';
+            $generator = new QRCode($qrcode, ["w" => 300, "h" => 300]);
+            $image = $generator->render_image();
+            ob_start();
+            imagepng($image);
+            $imgdata = ob_get_clean();
+            imagedestroy($image);
+
+            echo json_encode([
+                "art" => "reg",
+                "dat" => date("d.m.Y H:i:s"),
+                "code" => $qrcode,
+                "qr_url" => "php/qrcode.inc.php?d=" . rawurlencode($qrcode) . "&w=300&h=300",
+                "qr" => base64_encode($imgdata),
+                "ok" => true,
+            ]);
+            exit;
         }
-    } else {
-        $ret = '{"art":"err"';
+        $errInfo = "Fehler beim Anlegen!";
     }
-    echo $ret . ',"ok":true}';
+
+    echo json_encode([
+        "art" => "err",
+        "info" => $errInfo ?: "Registrierung fehlgeschlagen!",
+        "ok" => true,
+    ]);
+    exit;
 }
 
 /*
@@ -85,61 +113,71 @@ if ($action == "REG") {
  * Der qrcode aus der registrierung wird übergeben und in die CHECKIN liste eingetragen
  */
 if ($action == "SCH") {
+    header("Content-Type: application/json; charset=utf-8");
+
     $con = mysql_open("hallendienst");
-    $qr = $_REQUEST["qr"];
-    // prüfen ob schon vorhanden
-    $error="";
+    $qr = $_REQUEST["qr"] ?? "";
+    $error = "";
     $sql = "select * from registriert where qrcode='" . $qr . "'";
     $rs = mysqli_query($con, $sql);
     if ($ds = mysqli_fetch_assoc($rs)) {
-        if ($ds["mtgl"]=="GAST") {
-            // zähle checkins
-            $sqlg="select count(uid) as anz from checkin where registeruid=".$ds["uid"];
+        if ($ds["mtgl"] == "GAST") {
+            $sqlg = "select count(uid) as anz from checkin where registeruid=" . $ds["uid"];
             $rsg = mysqli_query($con, $sqlg);
             if ($dsg = mysqli_fetch_assoc($rsg)) {
-                if ($dsg["anz"]>0) {
-                    $error="Bitte verständige den Hallendienst (Anzahl)";
+                if ($dsg["anz"] > 0) {
+                    $error = "Bitte verständige den Hallendienst (Anzahl)";
                 }
             }
-        } else { 
-            // mitglied
-            $sqlm="select * from mitglieder where mtgl='".$ds["mtgl"]."'";
+        } else {
+            $sqlm = "select * from mitglieder where mtgl='" . $ds["mtgl"] . "'";
             $rsm = mysqli_query($con, $sqlm);
             if ($dsm = mysqli_fetch_assoc($rsm)) {
-                if ($dsm["bezahlt"]!=0) {
-                    $error="offen ";
+                if ($dsm["bezahlt"] != 0) {
+                    $error = "offen ";
                 }
-                if ($dsm["aktiv"]!="aktiv") {
-                    $error .= $dsm["aktiv"]." ";
+                if ($dsm["aktiv"] != "aktiv") {
+                    $error .= $dsm["aktiv"] . " ";
                 }
-                if ($error!="") {
-                    $error="Bitte verständige den Hallendienst ( ".$error.")";
+                if ($error != "") {
+                    $error = "Bitte verständige den Hallendienst ( " . trim($error) . ")";
                 }
             }
         }
-        if ($error=="") { // kein fehler eintragen
-            $sql = "select * from checkin where  registeruid='" . $ds["uid"] . "' and checkin like '" . date("Y-m-d") . "%' and checkout IS NULL;";
+        if ($error == "") {
+            $sql = "select * from checkin where registeruid='" . $ds["uid"] . "' and checkin like '" . date("Y-m-d") . "%' and checkout IS NULL;";
             $rs = mysqli_query($con, $sql);
             if ($rs->num_rows == 0) {
                 $sql = "insert into checkin (registeruid,mtgl,checkin) values('" . $ds["uid"] . "','" . $ds["mtgl"] . "',now());";
                 $res = mysqli_query($con, $sql);
-                $ret = '{"art":"ci","dat":"' . date("d.m.Y H:s:i") . '"';
+                if ($res) {
+                    echo json_encode([
+                        "art" => "ci",
+                        "dat" => date("d.m.Y H:i:s"),
+                        "ok" => true,
+                    ]);
+                    exit;
+                }
             } else {
                 $sql = "update checkin set checkout=now() where registeruid='" . $ds["uid"] . "';";
                 $res = mysqli_query($con, $sql);
-                $ret = '{"art":"co","dat":"' . date("d.m.Y H:s:i") . '"';
+                if ($res) {
+                    echo json_encode([
+                        "art" => "co",
+                        "dat" => date("d.m.Y H:i:s"),
+                        "ok" => true,
+                    ]);
+                    exit;
+                }
             }
-            if ($res) {
-                echo $ret . ',"ok":true}';
-            } else {
-                echo "{'ok':false}";
-            }
-        } else {
-            echo '{"ok":false,"err":"'.$error.'"}';
+            echo json_encode(["ok" => false, "err" => "Check-in konnte nicht gespeichert werden"]);
+            exit;
         }
-    } else {
-            echo '{"ok":false}';
+        echo json_encode(["ok" => false, "err" => $error]);
+        exit;
     }
+    echo json_encode(["ok" => false, "err" => "QR-Code unbekannt"]);
+    exit;
 }
 
 /*
