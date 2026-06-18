@@ -44,10 +44,13 @@ function mysql_open($db_name)
  * @ret: anzahl
  * 
  */
+
+// Offener Check-in: MySQL 8.4 speichert checkout als NULL statt '0000-00-00 00:00:00'
 function is_open_checkin($checkout) {
     return $checkout === null || $checkout === '' || $checkout === '0000-00-00 00:00:00';
 }
 
+// Anzeige in der Dienst-Liste und AJAX-Antwort nach manuellem Check-in (z. B. „Eingecheckt 14:30 Uhr“)
 function format_checkin_info($checkin) {
     if ($checkin === null || $checkin === '') {
         return '';
@@ -62,6 +65,7 @@ function format_checkin_info($checkin) {
 function mysql_count($sql) {
     global $con;
     $rs = mysqli_query($con,$sql);
+    // Bei SQL-Fehler 0 statt Notice/Warning (z. B. nach Schema-Wechsel)
     if (!$rs) {
         return 0;
     }

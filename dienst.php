@@ -2,18 +2,21 @@
 session_start();
 require "php/functions.inc.php";
 
-if ($_SESSION["user"]=="") {
+// Session sicher lesen (PHP 8.2+: kein Undefined array key "user", Redirect vor HTML-Ausgabe)
+$user = $_SESSION["user"] ?? "";
+if ($user === "") {
     header("location:login.php");
+    exit;
 }
 
 $con = mysql_open("hallendienst");
 $err="";
 $html=HTMLread("html/dienst.html");
 
-$html[0] = str_replace("{benutzer}",@$_SESSION["user"],$html[0]);
+$html[0] = str_replace("{benutzer}", $user, $html[0]);
 
 // statistik erzeugen
-// angemeldet
+// angemeldet — checkout IS NULL statt '0000-00-00' (MySQL 8.4 / strict mode)
 $sql="select count(uid) as anz from checkin where checkin like '%".date("Y-m-d")."%' and checkout IS NULL";
 $checkin = mysql_count($sql);
 // registriert
@@ -34,6 +37,7 @@ $html[0] = str_replace("{checkin}",$checkin,$html[0]);
 echo $html[0];
 
 // Tabelle aufbauen
+// Subqueries statt JOIN+GROUP BY: genau ein Check-in pro Person, heutiger offener Check-in für Anzeige/Filter
 $heute = date("Y-m-d");
 $sql = "select r.*,"
      . "(select c.checkin from checkin c where c.registeruid=r.uid and c.checkout IS NULL and c.checkin like '".$heute."%' order by c.checkin desc limit 1) as checkin,"
@@ -93,6 +97,7 @@ while ($fi = mysqli_fetch_assoc($rs)) {
     $temp = str_replace("{uid}",$fi["uid"],$temp);
     $temp = str_replace("{mtgl}",$fi["mtgl"],$temp);
     $temp = str_replace("{info}",$info,$temp);
+    // data-eingecheckt-heute für JS-Standardfilter (nur heute Eingecheckte ohne Suche)
     $eingecheckt_heute = (
         $fi["checkin"] != ""
         && is_open_checkin($fi["checkout"])
@@ -100,6 +105,7 @@ while ($fi = mysqli_fetch_assoc($rs)) {
     ) ? 1 : 0;
     $temp = str_replace("{eingecheckt_heute}", $eingecheckt_heute, $temp);
     if ($fi["checkin"]!="" && is_open_checkin($fi["checkout"])) {
+        // format_checkin_info(): lesbare Uhrzeit statt DB-Timestamp in der Liste
         $temp = str_replace("{checkin-info}", format_checkin_info($fi["checkin"]), $temp);
         $temp = str_replace("{button}","Check-out",$temp);
         $temp = str_replace("{row_checked_in}","is-checked-in",$temp);

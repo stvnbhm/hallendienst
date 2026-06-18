@@ -1,15 +1,16 @@
 <!DOCTYPE html>
-<html>
+<html lang="de">
     <head>
-        <title>Register Kletterdom</title>
+        <title>Registrierung | Kletterdom</title>
         <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
         <link rel="shortcut icon" type="image/x-icon" href="img/favicon.ico">
         <link rel="stylesheet" type="text/css" href="../css/bootstrap.min.css">
+        <link rel="stylesheet" type="text/css" href="../css/public.css">
         <link rel="stylesheet" type="text/css" href="../css/register.css">
 
-        <script src="../js/jquery-1.12.4.min.js"></script> 
-        <script src="../js/bootstrap.bundle.min.js"></script> 
+        <script src="../js/jquery-1.12.4.min.js"></script>
+        <script src="../js/bootstrap.bundle.min.js"></script>
         <script>
             function isMitgliedTab() {
                 return $('a[href="#tab-1"]').hasClass("active");
@@ -44,9 +45,8 @@
                 var error = false;
                 var errtxt = "";
                 $("#error").html("");
-                /* Prüfe Eingabe */
                 const felder = ["#vorname", "#nachname", "#gebdat", "#email"];
-                felder.forEach(function (item, index, arr) {
+                felder.forEach(function (item) {
                     if ($(item).val() == "") {
                         $(item).addClass("error");
                         error = true;
@@ -55,7 +55,7 @@
                         $(item).removeClass("error");
                     }
                 });
-                if (isMitgliedTab()) { // mitglied -> mtgl prüfen
+                if (isMitgliedTab()) {
                     if ($("#mtgl").val() == "") {
                         $("#mtgl").addClass("error");
                         errtxt += "#mtgl, ";
@@ -65,8 +65,8 @@
                     }
                 } else {
                     $("#mtgl").val("");
-                    const felder = ["#strasse", "#plz", "#ort", "#tel"];
-                    felder.forEach(function (item, index, arr) {
+                    const gastFelder = ["#strasse", "#plz", "#ort", "#tel"];
+                    gastFelder.forEach(function (item) {
                         if ($(item).val() == "") {
                             $(item).addClass("error");
                             errtxt += item + ", ";
@@ -74,7 +74,7 @@
                         } else {
                             $(item).removeClass("error");
                         }
-                    })
+                    });
                 }
                 if ($("#dsgvo")[0].checked == false) {
                     $("#dsgvo").addClass("error");
@@ -82,6 +82,20 @@
                     errtxt += "#dsgvo, ";
                 } else {
                     $("#dsgvo").removeClass("error");
+                }
+                if ($("#rules")[0].checked == false) {
+                    $("#rules").addClass("error");
+                    error = true;
+                    errtxt += "#rules, ";
+                } else {
+                    $("#rules").removeClass("error");
+                }
+                if ($("#waiver")[0].checked == false) {
+                    $("#waiver").addClass("error");
+                    error = true;
+                    errtxt += "#waiver, ";
+                } else {
+                    $("#waiver").removeClass("error");
                 }
                 if (error == false) {
                     $("#submit").prop("disabled", true);
@@ -129,98 +143,182 @@
                 $("#ausweis").hide();
             });
         </script>
-
     </head>
-    <body>
+    <body class="public-page register-page">
+        <div class="register-shell">
+            <header class="register-header">
+                <h1 class="public-title">Hallen-Registrierung</h1>
+                <p class="public-lead">
+                    Registriere dich für den Zutritt zur Kletterhalle — als Vereinsmitglied oder als Gast.
+                </p>
+                <p class="register-back"><a href="index.php">Zur Startseite</a></p>
+            </header>
 
-        <div class="container">
-            <div class="row">
-                <div class="col">
-                    <h1 style="text-align: center;">Hallen-Registrierung ÖTK Langenlois</h1>
-                    <p style="text-align: center;">Paragraph</p>
-                </div>
-            </div>
-        </div>
-        <div class="container">
-            <div class="row">
-                <div class="col"><label class="form-label">Vorname</label><input id="vorname" type="text" /></div>
-                <div class="col"><label class="form-label">Name</label><input id="nachname" type="text" /></div>
-            </div>
-            <div class="row">
-                <div class="col"><label class="form-label">Geburtsdatum</label><input id="gebdat" type="date" /></div>
-                <div class="col"><label class="form-label">E-Mail</label><input id="email" type="email" /></div>
-            </div>
-        </div>
-        <div class="container">
-            <div id="art">
-                <ul class="nav nav-tabs" role="tablist">
-                    <li class="nav-item" role="presentation"><a class="nav-link active" role="tab" data-bs-toggle="tab" href="#tab-1">Mitglied</a></li>
-                    <li class="nav-item" role="presentation"><a class="nav-link" role="tab" data-bs-toggle="tab" href="#tab-2">Gast / Schnuppern</a></li>
-                </ul>
-                <div class="tab-content">
-                    <div id="tab-1" class="tab-pane active" role="tabpanel">
-                        <div class="container"><label class="form-label">Mitgliedsnummer</label><input id="mtgl" type="text" /></div>
-                    </div>
-                    <div id="tab-2" class="tab-pane" role="tabpanel">
-                        <div class="row">
-                            <div class="col"><label class="form-label">Strasse</label><input id="strasse" type="text" /></div>
-                            <div class="col"><label class="form-label">Ort</label><input id="ort" type="text" /></div>
+            <main class="register-card">
+                <section class="register-section">
+                    <h2 class="register-section-title">Persönliche Daten</h2>
+                    <div class="row g-3">
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label" for="vorname">Vorname</label>
+                            <input id="vorname" class="form-control" type="text" autocomplete="given-name" required>
                         </div>
-                        <div class="row">
-                            <div class="col"><label class="form-label">PLZ</label><input id="plz" type="text" /></div>
-                            <div class="col"><label class="form-label">Tel</label><input id="tel" type="text" /></div>
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label" for="nachname">Name</label>
+                            <input id="nachname" class="form-control" type="text" autocomplete="family-name" required>
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label" for="gebdat">Geburtsdatum</label>
+                            <input id="gebdat" class="form-control" type="date" autocomplete="bday" required>
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label" for="email">E-Mail</label>
+                            <input id="email" class="form-control" type="email" autocomplete="email" required>
                         </div>
                     </div>
-                </div>
-            </div>
-        </div>
+                </section>
 
-        <div class="container">
-            <div id="accordion-1" class="accordion" role="tablist">
-                <div class="accordion-item">
-                    <h2 class="accordion-header" role="tab"><button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#accordion-1 .item-1" aria-expanded="true" aria-controls="accordion-1 .item-1">Haftungsausschluß &amp; Sicherheit</button></h2>
-                    <div class="accordion-collapse collapse show item-1" role="tabpanel" data-bs-parent="#accordion-1">
-                        <div class="accordion-body">
-                            <p class="mb-0">Nullam id dolor id nibh ultricies vehicula ut id elit. Cras justo odio, dapibus ac facilisis in, egestas eget quam. Donec id elit non mi porta gravida at eget metus.</p>
+                <section id="art" class="register-section register-tabs">
+                    <h2 class="register-section-title">Art der Registrierung</h2>
+                    <ul class="nav nav-tabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <a class="nav-link active" role="tab" data-bs-toggle="tab" href="#tab-1" aria-selected="true">Mitglied</a>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <a class="nav-link" role="tab" data-bs-toggle="tab" href="#tab-2" aria-selected="false">Gast / Schnuppern</a>
+                        </li>
+                    </ul>
+                    <div class="tab-content">
+                        <div id="tab-1" class="tab-pane fade show active" role="tabpanel">
+                            <label class="form-label" for="mtgl">Mitgliedsnummer</label>
+                            <input id="mtgl" class="form-control" type="text" inputmode="numeric" autocomplete="off">
+                        </div>
+                        <div id="tab-2" class="tab-pane fade" role="tabpanel">
+                            <div class="row g-3">
+                                <div class="col-12 col-sm-6">
+                                    <label class="form-label" for="strasse">Straße</label>
+                                    <input id="strasse" class="form-control" type="text" autocomplete="street-address">
+                                </div>
+                                <div class="col-12 col-sm-6">
+                                    <label class="form-label" for="ort">Ort</label>
+                                    <input id="ort" class="form-control" type="text" autocomplete="address-level2">
+                                </div>
+                                <div class="col-12 col-sm-6">
+                                    <label class="form-label" for="plz">PLZ</label>
+                                    <input id="plz" class="form-control" type="text" inputmode="numeric" autocomplete="postal-code">
+                                </div>
+                                <div class="col-12 col-sm-6">
+                                    <label class="form-label" for="tel">Telefon</label>
+                                    <input id="tel" class="form-control" type="tel" autocomplete="tel">
+                                </div>
+                            </div>
                         </div>
                     </div>
-                </div>
-                <div class="accordion-item">
-                    <h2 class="accordion-header" role="tab"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#accordion-1 .item-2" aria-expanded="false" aria-controls="accordion-1 .item-2">Hallenordnung ÖTK-Langenlois</button></h2>
-                    <div class="accordion-collapse collapse item-2" role="tabpanel" data-bs-parent="#accordion-1">
-                        <div class="accordion-body">
-                            <p class="mb-0">Nullam id dolor id nibh ultricies vehicula ut id elit. Cras justo odio, dapibus ac facilisis in, egestas eget quam. Donec id elit non mi porta gravida at eget metus.</p>
+                </section>
+
+                <section class="register-section">
+                    <h2 class="register-section-title">Wichtige Informationen</h2>
+                    <div id="accordion-1" class="accordion">
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapse-haftung" aria-expanded="true" aria-controls="collapse-haftung">
+                                    Haftungsausschluss &amp; Sicherheit
+                                </button>
+                            </h2>
+                            <div id="collapse-haftung" class="accordion-collapse collapse show" data-bs-parent="#accordion-1">
+                                <div class="accordion-body">
+                                    <p>Klettern und Bouldern sind mit Sturz- und Verletzungsrisiken verbunden. Ich nutze die Anlage eigenverantwortlich.</p>
+                                    <ul class="register-rules-list">
+                                        <li><strong>Bouldern:</strong> Ich bouldere nur über Matten, halte Sturzräume frei und übersteige keine Maximalhöhen.</li>
+                                        <li><strong>Toprope:</strong> Nur wenn ich Gurt, Anseilen und Sicherungsgerät sicher beherrsche.</li>
+                                        <li><strong>Vorstieg:</strong> Nur wenn ich Gurt, Einbinden, Clippen und das Halten von Stürzen sicher beherrsche.</li>
+                                    </ul>
+                                    <p class="register-rules-highlight">Falls ich eine dieser Voraussetzungen nicht erfülle, klettere ich nur unter Aufsicht einer geschulten Person.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse-ordnung" aria-expanded="false" aria-controls="collapse-ordnung">
+                                    Hallenordnung ÖTK-Langenlois
+                                </button>
+                            </h2>
+                            <div id="collapse-ordnung" class="accordion-collapse collapse" data-bs-parent="#accordion-1">
+                                <div class="accordion-body">
+                                    <div class="register-rules-grid">
+                                        <div class="register-rules-block">
+                                            <h3 class="register-rules-heading">Verhalten &amp; Sauberkeit</h3>
+                                            <ul class="register-rules-list register-rules-list--compact">
+                                                <li>Dom sauber hinterlassen (Gurte &amp; Schuhe aufräumen)</li>
+                                                <li>Kein Essen im Dom; Getränke nur verschlossen</li>
+                                            </ul>
+                                        </div>
+                                        <div class="register-rules-block">
+                                            <h3 class="register-rules-heading">Kletterregeln</h3>
+                                            <ul class="register-rules-list register-rules-list--compact">
+                                                <li>Bouldern: Rote Linie beachten, nicht übereinander</li>
+                                                <li>Chalk-Balls erst ab VI+; nur mit Kletterschuhen</li>
+                                            </ul>
+                                        </div>
+                                        <div class="register-rules-block">
+                                            <h3 class="register-rules-heading">Material</h3>
+                                            <ul class="register-rules-list register-rules-list--compact">
+                                                <li>Leih-Gurte &amp; Karabiner an vorgesehene Haken</li>
+                                                <li>Bälle/Stäbe/Tiere nur für Kursbetrieb</li>
+                                            </ul>
+                                        </div>
+                                        <div class="register-rules-block">
+                                            <h3 class="register-rules-heading">Termine &amp; Beiträge</h3>
+                                            <ul class="register-rules-list register-rules-list--compact">
+                                                <li>Klettertreff &amp; Kurse nur für ÖTK-Mitglieder</li>
+                                                <li>Benützungsbeitrag: <strong>4 €</strong> Erwachsene · <strong>2 €</strong> unter 18 J. · <strong>10 €</strong> Familie</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
-                </div>
-            </div>
+
+                    <div class="register-acceptances">
+                        <div class="form-check">
+                            <input id="rules" class="form-check-input" type="checkbox">
+                            <label class="form-check-label" for="rules">
+                                Ich habe die <strong>Hallenordnung</strong> gelesen und verpflichte mich, diese sowie die Anweisungen des Hallendienstes einzuhalten.
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input id="waiver" class="form-check-input" type="checkbox">
+                            <label class="form-check-label" for="waiver">
+                                Ich bestätige, dass ich die <strong>Risiken des Kletterns</strong> kenne und nur jene Bereiche selbständig nutze, für die ich ausreichend geschult bin (andernfalls nur unter Aufsicht).
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input id="dsgvo" class="form-check-input" type="checkbox">
+                            <label class="form-check-label" for="dsgvo">
+                                <strong>Datenschutz:</strong> Wir speichern die Daten gemäß der DSGVO. Sie werden ausschließlich für den Hallenbetrieb verwendet und auf Wunsch sofort gelöscht.
+                            </label>
+                        </div>
+                    </div>
+                </section>
+
+                <div id="error" class="register-error" role="alert" aria-live="polite"></div>
+
+                <button id="submit" class="btn btn-primary btn-lg" type="button" onclick="save()">Registrierung absenden</button>
+
+                <section id="ausweis" class="register-section">
+                    <div class="card register-ausweis-card">
+                        <div class="card-body">
+                            <h4 class="card-title">ÖTK Langenlois</h4>
+                            <h6 class="card-subtitle">Hallenregistrierung</h6>
+                            <p class="register-ausweis-name">
+                                <span id="cname"></span><br>
+                                <span id="cmtgl"></span>
+                            </p>
+                            <img id="cqrcode" class="img-fluid reg-qr-image" alt="Registrierungs-QR-Code">
+                        </div>
+                    </div>
+                </section>
+            </main>
         </div>
-        <div class="container">
-            <div class="form-check"><input id="dsgvo" class="form-check-input" type="checkbox" /><label class="form-check-label" for="formCheck-1"><b>Datenschutz:</b> Wir speichern die daten gemäß der DSGVO. Sie werden ausschließlich für den Hallenbetrieb verwendet und auf Wunsch sofort gelöscht. Details findest du in unserer Datenschutzerklärung</label></div>
-        </div>
-        <div id="error" class="container">
-
-        </div>
-        <div class="container text-center">
-            <button id="submit" class="btn btn-primary btn-lg" type="button" onclick="save()">Registrierung absenden</button>
-        </div>
-
-
-
-        <div id="ausweis" class="container">
-            <div class="card">
-                <div class="card-body" style="text-align: center;">
-                    <h4 class="card-title">ÖTK Langenlois</h4>
-                    <h6 class="text-muted mb-2 card-subtitle"><span style="color: rgb(33, 37, 41);">Hallenregistrierung</span></h6>
-                    <p class="card-text" style="font-size: 25px;">
-                        <span id="cname"></span><br><span id="cmtgl"></span></p>
-                    <img id="cqrcode" class="img-fluid reg-qr-image" alt="Registrierungs-QR-Code" />
-                </div>
-            </div>
-
-        </div>
-
     </body>
 </html>
-
-

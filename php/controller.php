@@ -9,6 +9,7 @@ session_start();
 require("functions.inc.php");
 require("qrcode.inc.php");
 
+// Session/Action optional lesen (PHP 8.2+, leere act bei direktem Aufruf)
 if (($_SESSION["user"] ?? "") == "") {
 //    header("location:../index.php");
 }
@@ -22,18 +23,21 @@ $action = $_REQUEST["act"] ?? "";
  * sonst fehler ausgeben
  */
 if ($action == "REG") {
+    // JSON für register.html (jQuery ajax, dataType: json)
     header("Content-Type: application/json; charset=utf-8");
 
     $con = mysql_open("hallendienst");
     if (($_REQUEST["mtgl"] ?? "") == "") {
         $_REQUEST["mtgl"] = "GAST";
     }
+    // funktion-Spalte: gast vs. mitglied (vorher undefiniert → SQL-Fehler)
     $funktion = ($_REQUEST["mtgl"] == "GAST") ? "gast" : "mitglied";
     $qrcode = uniqid('', true);
     $noerr = true;
     $errInfo = "";
 
     if ($_REQUEST["mtgl"] != "GAST") {
+        // Mitgliedsdaten prüfen (Logik korrigiert: Fehler wenn Datensatz fehlt oder nicht passt)
         $sql = "select * from mitglieder where mtgl='" . $_REQUEST["mtgl"] . "'";
         $rs = mysqli_query($con, $sql);
         $ds = mysqli_fetch_assoc($rs);
@@ -46,6 +50,7 @@ if ($action == "REG") {
     }
 
     if ($noerr) {
+        // Duplikat: bestehenden QR zurückgeben statt erneut einzufügen
         $sql = "select qrcode from registriert where vorname='" . strtoupper($_REQUEST["vorname"]) . "'"
             . " and name='" . strtoupper($_REQUEST["nachname"]) . "'"
             . " and gebdat='" . $_REQUEST["gebdat"] . "'"
@@ -80,6 +85,7 @@ if ($action == "REG") {
         $rs = mysqli_query($con, $sql);
 
         if ($rs) {
+            // qr_url + base64 qr für register.html; json_encode statt fehlerhaftem String-JSON
             $generator = new QRCode($qrcode, ["w" => 300, "h" => 300]);
             $image = $generator->render_image();
             ob_start();
@@ -113,6 +119,7 @@ if ($action == "REG") {
  * Der qrcode aus der registrierung wird übergeben und in die CHECKIN liste eingetragen
  */
 if ($action == "SCH") {
+    // Self-Check-in per QR — sauberes JSON für js/self-checkin.js
     header("Content-Type: application/json; charset=utf-8");
 
     $con = mysql_open("hallendienst");
@@ -145,6 +152,7 @@ if ($action == "SCH") {
             }
         }
         if ($error == "") {
+            // checkout IS NULL (MySQL 8.4); Toggle Check-in / Check-out am selben Tag
             $sql = "select * from checkin where registeruid='" . $ds["uid"] . "' and checkin like '" . date("Y-m-d") . "%' and checkout IS NULL;";
             $rs = mysqli_query($con, $sql);
             if ($rs->num_rows == 0) {
@@ -189,12 +197,13 @@ if ($action == "CH") {
     $uid = $_REQUEST["uid"];
     $mtgl = $_REQUEST["mtgl"];
     $info=$_REQUEST["info"];
-    // prüfen ob schon vorhanden
+    // prüfen ob schon vorhanden (checkout IS NULL statt Legacy-Datum)
     $sql = "select * from checkin where  registeruid='" . $uid . "' and checkin like '" . date("Y-m-d") . "%' and checkout IS NULL;";
     $rs = mysqli_query($con, $sql);
     if ($rs->num_rows == 0) {
         $sql = "insert into checkin (registeruid,mtgl,checkin,info) values('" . $uid . "','" . $mtgl . "',now(),'" . $mtgl . "');";
         $res = mysqli_query($con, $sql);
+        // format_checkin_info() für Anzeige in dienst.html nach AJAX-Check-in
         $ret = '{"art":"ci","dat":"' . format_checkin_info(date('Y-m-d H:i:s')) . '"';
     } else {
         $sql = "update checkin set checkout=now() where registeruid='" . $uid . "';";
@@ -215,6 +224,7 @@ if ($action == "CH") {
  */
 if ($action == "COA") {
     $con = mysql_open("hallendienst");
+    // Alle offenen Check-ins schließen (checkout IS NULL)
     $sql = "update checkin set checkout=now() where checkout IS NULL";
     $res = mysqli_query($con, $sql);
     if ($res) {
@@ -230,6 +240,7 @@ if ($action == "COA") {
  */
 if ($action == "stat") {
     $con = mysql_open("hallendienst");
+    // Statistik-Endpoint: checkout IS NULL für MySQL 8.4
     $sql="select count(uid) as anz from checkin where checkin like '%".date("Y-m-d")."%' and checkout IS NULL";
     $check = mysql_count($sql);
     // registriert
@@ -264,6 +275,7 @@ if ($action == "import") {
         $change = 0;
         $f = fopen($_FILES['csv']['tmp_name'], "r");
         while (feof($f) == false) {
+            // 5. Parameter für PHP 8.4 (escape character)
             $arr = fgetcsv($f, 1000, ";", '"', "\\");
             if ($arr !== false) {
                 if ($arr[0] != "Mitgliedsnummer") {
@@ -329,6 +341,7 @@ if ($action=="exp") {
 if ($action == "bar") {
     $ret="";
     $con = mysql_open("hallendienst");
+    // order by mon (nicht checkin) — korrekte Monatsreihenfolge im Chart
     $sql="select month(checkin) as mon,count(uid) as anz from checkin where year(checkin)='".date("Y")."' group by month(checkin) order by mon";
     $rs=mysqli_query($con,$sql);
     while($ds=mysqli_fetch_assoc($rs)) {

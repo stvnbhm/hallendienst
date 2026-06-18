@@ -19,6 +19,9 @@
 
             /* prüfe den status und verlange Freigabe */
             function checkinout(uid, mtgl, status) {
+                if (status != "btn_blue") {
+                    clearPersonensuche();
+                }
                 if (status == "btn_green" || status == "btn_blue") {
                     checkok(uid, mtgl, '');
                 }
@@ -65,6 +68,7 @@
                                 $row.data("eingecheckt-heute", 1);
                                 $row.attr("data-status", "btn_blue");
                                 $row.addClass("is-checked-in");
+                                updateRowCheckinSortOrder($row);
                             }
                             if (ret["art"] == "co") {
                                 $("#btn" + uid).addClass("btn btn_green dienst-action-btn");
@@ -73,9 +77,10 @@
                                 $row.data("eingecheckt-heute", 0);
                                 $row.attr("data-status", "btn_green");
                                 $row.removeClass("is-checked-in");
+                                updateRowCheckinSortOrder($row);
                             }
                             if (table) {
-                                table.draw();
+                                table.order([[3, 'desc']]).draw();
                             }
                         }
                     },
@@ -99,6 +104,17 @@
                 if (table) {
                     table.draw();
                 }
+            }
+            function checkinTimeSortKey(text) {
+                var match = text.match(/(\d{1,2}):(\d{2})/);
+                if (!match) {
+                    return 0;
+                }
+                return parseInt(match[1], 10) * 60 + parseInt(match[2], 10);
+            }
+            function updateRowCheckinSortOrder($row) {
+                var text = $row.find('.dienst-checkin-time').text().trim();
+                $row.find('td.dienst-cell-action').attr('data-order', checkinTimeSortKey(text));
             }
             function checkininfo() {
                 var uid = $("#checkinuid").val();
@@ -143,6 +159,9 @@
                     var haystack = (data[0] + ' ' + data[1] + ' ' + data[2]).toLowerCase();
                     return haystack.indexOf(term) !== -1;
                 });
+                $('#grid-data tbody tr.dienst-row').each(function () {
+                    updateRowCheckinSortOrder($(this));
+                });
                 table = $('#grid-data').DataTable({
                     dom: 'rtip',
                     lengthChange: false,
@@ -150,7 +169,10 @@
                     language: {
                         url: './css/de-DE.json',
                     },
-                    order: [[1, 'asc']]
+                    order: [[3, 'desc']],
+                    columnDefs: [
+                        { targets: 3, orderSequence: ['desc', 'asc'] }
+                    ]
                 });
                 $('#personensuche').on('input', function () {
                     table.draw();

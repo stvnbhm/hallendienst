@@ -5,6 +5,7 @@ require "php/functions.inc.php";
 $err="";
 $html=HTMLread("html/login.html");
 
+// Request-Parameter mit Default (PHP 8.2+: kein Undefined array key bei Erstaufruf ohne POST)
 $loginName = $_REQUEST["name"] ?? "";
 $loginPassword = $_REQUEST["password"] ?? "";
 

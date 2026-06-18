@@ -1,0 +1,192 @@
+/* Shared layout for index + login (public pages) */
+
+html,
+body.public-page {
+    height: 100%;
+    margin: 0;
+}
+
+body.public-page {
+    min-height: 100vh;
+    min-height: 100dvh;
+    background: linear-gradient(165deg, #eef2ff 0%, #f8fafc 42%, #f1f5f9 100%);
+    color: #0f172a;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+}
+
+.public-shell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: max(1.25rem, env(safe-area-inset-top, 0))
+        max(1rem, env(safe-area-inset-right, 0))
+        max(1.5rem, env(safe-area-inset-bottom, 0))
+        max(1rem, env(safe-area-inset-left, 0));
+    gap: 1.25rem;
+}
+
+.public-card {
+    width: 100%;
+    max-width: 28rem;
+    background: #fff;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    border-radius: 1rem;
+    box-shadow: 0 8px 30px rgba(15, 23, 42, 0.08);
+    padding: 1.75rem 1.25rem;
+    text-align: center;
+}
+
+.public-card--login {
+    max-width: 24rem;
+}
+
+.public-logo {
+    display: block;
+    width: min(42%, 9.5rem);
+    min-width: 7rem;
+    height: auto;
+    margin: 0 auto 1.25rem;
+}
+
+.public-eyebrow {
+    margin: 0 0 0.35rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #64748b;
+}
+
+.public-title {
+    margin: 0 0 0.75rem;
+    font-size: clamp(1.5rem, 4vw, 1.875rem);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    color: #0f172a;
+}
+
+.public-lead {
+    margin: 0;
+    font-size: clamp(0.9375rem, 2.5vw, 1rem);
+    line-height: 1.55;
+    color: #475569;
+}
+
+.public-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+}
+
+.public-actions .btn {
+    min-height: 3rem;
+    padding: 0.65rem 1rem;
+    font-weight: 600;
+    border-radius: 0.625rem;
+}
+
+.public-actions .btn-outline-secondary {
+    --bs-btn-color: #334155;
+    --bs-btn-border-color: #cbd5e1;
+    --bs-btn-hover-bg: #f8fafc;
+    --bs-btn-hover-border-color: #94a3b8;
+}
+
+.public-footer {
+    margin: 0;
+    font-size: 0.875rem;
+}
+
+.public-footer a {
+    color: #475569;
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.public-footer a:hover {
+    color: #1d4ed8;
+    text-decoration: underline;
+}
+
+/* Login */
+.login-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    margin-bottom: 1rem;
+    border-radius: 999px;
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.login-icon svg {
+    width: 1.75rem;
+    height: 1.75rem;
+}
+
+.login-form {
+    margin-top: 1.25rem;
+    text-align: left;
+}
+
+.login-form .form-control {
+    min-height: 3rem;
+    border-radius: 0.625rem;
+    border-color: #cbd5e1;
+}
+
+.login-form .form-control:focus {
+    border-color: #60a5fa;
+    box-shadow: 0 0 0 0.2rem rgba(37, 99, 235, 0.15);
+}
+
+.login-form .btn {
+    min-height: 3rem;
+    font-weight: 600;
+    border-radius: 0.625rem;
+}
+
+.login-error {
+    margin-top: 1rem;
+    padding: 0.75rem 0.875rem;
+    border-radius: 0.625rem;
+    background: #fef2f2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    text-align: center;
+}
+
+.login-back {
+    margin: 1.25rem 0 0;
+    font-size: 0.875rem;
+}
+
+.login-back a {
+    color: #64748b;
+    text-decoration: none;
+}
+
+.login-back a:hover {
+    color: #1d4ed8;
+    text-decoration: underline;
+}
+
+.display-none {
+    display: none !important;
+}
+
+@media (min-width: 576px) {
+    .public-card {
+        padding: 2.25rem 2rem;
+    }
+}
