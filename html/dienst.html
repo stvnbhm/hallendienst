@@ -19,9 +19,6 @@
 
             /* prüfe den status und verlange Freigabe */
             function checkinout(uid, mtgl, status) {
-                if (status != "btn_blue") {
-                    clearPersonensuche();
-                }
                 if (status == "btn_green" || status == "btn_blue") {
                     checkok(uid, mtgl, '');
                 }
@@ -31,7 +28,7 @@
                     $("#checkininfo").val("");
                     $("#infoinput-backdrop").show();
                 }
-                if (status == "btn_red") {
+                if (status == "btn_orange" || status == "btn_red") {
                     if (mtgl=="gast") {
                         $('#checkintxt').html("3. Besuch");
                     } else {
@@ -43,7 +40,6 @@
                 }
             }
             function checkok(uid, mtgl, info) {
-                /* mtgl als eingechecked eintragen und button auf checkout ändern */
                 $.ajax({
                     url: "php/controller.php",
                     type: 'POST',
@@ -54,37 +50,39 @@
                         mtgl: mtgl,
                         info: info
                     },
-                    complete: function (data) {
-                        var ret = JSON.parse(data.responseText);
-                        if (ret["ok"] != true) {
-                            alert("Fehler beim CHECKIN" + data);
-                        } else {
-                            var $row = $("#btn" + uid).closest("tr");
-                            $("#btn" + uid).removeClass();
-                            if (ret["art"] == "ci") {
-                                $("#btn" + uid).addClass("btn btn_blue dienst-action-btn");
-                                $("#btn" + uid).text("Check-out");
-                                $("#info" + uid).html(ret["dat"]);
-                                $row.data("eingecheckt-heute", 1);
-                                $row.attr("data-status", "btn_blue");
-                                $row.addClass("is-checked-in");
-                                updateRowCheckinSortOrder($row);
-                            }
-                            if (ret["art"] == "co") {
-                                $("#btn" + uid).addClass("btn btn_green dienst-action-btn");
-                                $("#btn" + uid).text("Check-in");
-                                $("#info" + uid).html("");
-                                $row.data("eingecheckt-heute", 0);
-                                $row.attr("data-status", "btn_green");
-                                $row.removeClass("is-checked-in");
-                                updateRowCheckinSortOrder($row);
-                            }
-                            if (table) {
-                                table.order([[3, 'desc']]).draw();
-                            }
+                    success: function (ret) {
+                        if (!ret || ret.ok != true) {
+                            alert("Fehler beim CHECKIN");
+                            return;
+                        }
+                        var $row = $("#btn" + uid).closest("tr");
+                        $("#btn" + uid).removeClass();
+                        if (ret.art == "ci") {
+                            $("#btn" + uid).addClass("btn btn_blue dienst-action-btn");
+                            $("#btn" + uid).text("Check-out");
+                            $("#info" + uid).html(ret.dat);
+                            $row.data("eingecheckt-heute", 1);
+                            $row.attr("data-eingecheckt-heute", 1);
+                            $row.attr("data-status", "btn_blue");
+                            $row.addClass("is-checked-in");
+                            updateRowCheckinSortOrder($row);
+                            clearPersonensuche();
+                        }
+                        if (ret.art == "co") {
+                            $("#btn" + uid).addClass("btn btn_green dienst-action-btn");
+                            $("#btn" + uid).text("Check-in");
+                            $("#info" + uid).html("");
+                            $row.data("eingecheckt-heute", 0);
+                            $row.attr("data-eingecheckt-heute", 0);
+                            $row.attr("data-status", "btn_green");
+                            $row.removeClass("is-checked-in");
+                            updateRowCheckinSortOrder($row);
+                        }
+                        if (table) {
+                            table.order([[3, 'desc']]).draw();
                         }
                     },
-                    fail: function (data) {
+                    error: function () {
                         alert("Fehler beim CHECKIN");
                     }
                 });

@@ -85,7 +85,7 @@ if ($action == "REG") {
         $rs = mysqli_query($con, $sql);
 
         if ($rs) {
-            // qr_url + base64 qr für register.html; json_encode statt fehlerhaftem String-JSON
+            // qr_url + base64 qr für register.html; json_encode statt String-JSON
             $generator = new QRCode($qrcode, ["w" => 300, "h" => 300]);
             $image = $generator->render_image();
             ob_start();
@@ -119,7 +119,7 @@ if ($action == "REG") {
  * Der qrcode aus der registrierung wird übergeben und in die CHECKIN liste eingetragen
  */
 if ($action == "SCH") {
-    // Self-Check-in per QR — sauberes JSON für js/self-checkin.js
+    // Self-Check-in per QR — JSON für js/self-checkin.js
     header("Content-Type: application/json; charset=utf-8");
 
     $con = mysql_open("hallendienst");
@@ -193,20 +193,22 @@ if ($action == "SCH") {
  * Die Mitgliedsnummer und UID aus der registrierung wird übergeben und in die CHECKIN liste eingetragen
  */
 if ($action == "CH") {
+    header("Content-Type: application/json; charset=utf-8");
+
     $con = mysql_open("hallendienst");
-    $uid = $_REQUEST["uid"];
-    $mtgl = $_REQUEST["mtgl"];
-    $info=$_REQUEST["info"];
+    $uid = $_REQUEST["uid"] ?? "";
+    $mtgl = $_REQUEST["mtgl"] ?? "";
+    $info = $_REQUEST["info"] ?? "";
     // prüfen ob schon vorhanden (checkout IS NULL statt Legacy-Datum)
     $sql = "select * from checkin where  registeruid='" . $uid . "' and checkin like '" . date("Y-m-d") . "%' and checkout IS NULL;";
     $rs = mysqli_query($con, $sql);
-    if ($rs->num_rows == 0) {
-        $sql = "insert into checkin (registeruid,mtgl,checkin,info) values('" . $uid . "','" . $mtgl . "',now(),'" . $mtgl . "');";
+    if ($rs && $rs->num_rows == 0) {
+        $sql = "insert into checkin (registeruid,mtgl,checkin,info) values('" . $uid . "','" . $mtgl . "',now(),'" . $info . "');";
         $res = mysqli_query($con, $sql);
         // format_checkin_info() für Anzeige in dienst.html nach AJAX-Check-in
         $ret = '{"art":"ci","dat":"' . format_checkin_info(date('Y-m-d H:i:s')) . '"';
     } else {
-        $sql = "update checkin set checkout=now() where registeruid='" . $uid . "';";
+        $sql = "update checkin set checkout=now() where registeruid='" . $uid . "' and checkout IS NULL;";
         $res = mysqli_query($con, $sql);
         $ret = '{"art":"co","dat":""';
     }
@@ -215,6 +217,7 @@ if ($action == "CH") {
     } else {
         echo '{"ok":false}';
     }
+    exit;
 }
 
 
