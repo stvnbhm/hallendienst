@@ -4,6 +4,8 @@
 # The app ships as a Docker Compose stack (MySQL 8.4 + PHP-Apache). These
 # helpers install and drive that stack inside the nested Cloud Agent VM.
 
+STACK_LOCK="/tmp/hallendienst-stack.lock"
+
 # Absolute path to the repository root, regardless of where the script is run.
 repo_root() {
   cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd
@@ -48,4 +50,37 @@ ensure_dockerd() {
   # Safe and idempotent to run on every boot.
   sudo sysctl -w net.bridge.bridge-nf-call-iptables=0 >/dev/null 2>&1 || true
   sudo sysctl -w net.bridge.bridge-nf-call-ip6tables=0 >/dev/null 2>&1 || true
+}
+
+# Bring the whole stack up and wait until the web app answers.
+# Guarded by a file lock so the start phase and the logs terminal cannot
+# race each other into launching two daemons / two `compose up` runs.
+bring_up_stack() {
+  local root
+  root="$(repo_root)"
+  cd "$root"
+  exec 9>"$STACK_LOCK"
+  flock 9
+
+  ensure_env
+  ensure_dockerd
+
+  echo "[stack] docker compose up -d"
+  sudo docker compose up -d --build
+
+  echo "[stack] waiting for the web app on http://localhost:8080 ..."
+  local i
+  for i in $(seq 1 60); do
+    if curl -sf -o /dev/null http://localhost:8080/login.php; then
+      echo "[stack] web app is up"
+      flock -u 9
+      return 0
+    fi
+    sleep 2
+  done
+
+  echo "[stack] web app did not become ready in time; recent logs:" >&2
+  sudo docker compose logs --tail 50 >&2 || true
+  flock -u 9
+  return 1
 }

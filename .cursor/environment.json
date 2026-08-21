@@ -5,8 +5,8 @@
   "terminals": [
     {
       "name": "app-logs",
-      "command": "sudo docker compose logs -f",
-      "description": "Live logs of the MySQL (db) and PHP-Apache (web) containers."
+      "command": "bash .cursor/start.sh && sudo docker compose logs -f",
+      "description": "Ensures the stack is up (idempotent), then tails live logs of the MySQL (db) and PHP-Apache (web) containers."
     }
   ],
   "ports": [
